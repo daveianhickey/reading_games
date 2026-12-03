@@ -12,14 +12,15 @@ global.requestAnimationFrame = cb => setTimeout(() => cb(Date.now()), 16);
 global.cancelAnimationFrame = id => clearTimeout(id);
 dom.window.HTMLCanvasElement.prototype.getContext = () => null; // no canvas in jsdom
 
-const { LEVELS, WORLDS, ALL_ITEMS, DISTRACTOR_WORDS, soundsSame, worldItems } = await import('./quest/content.js');
+const content = await import('./quest/content.js');
+const { LEVELS, WORLDS, ALL_ITEMS, DISTRACTOR_WORDS, soundsSame, worldItems } = content;
 const m = await import('./quest/mastery.js');
 const g = await import('./quest/gates.js');
 const { WORD_BANK } = await import('./quest/wordbank.js');
 const { letterDiff } = await import('./quest/index.js');
 const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await import('./quest/run.js');
 const { rollCrate } = await import('./quest/rewards.js');
-const { buildCourse, mulberry32, GROUND_Y } = await import('./quest/level.js');
+const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP } = await import('./quest/level.js');
 const { createGame, RESPAWN_BACK } = await import('./quest/runner.js');
 const { initTorchQuest } = await import('./quest/index.js');
 const { findItem } = await import('./phonics/curriculum.js');
@@ -92,7 +93,8 @@ await test('content: the skill ladder never gets easier from one world to the ne
         const a = WORLDS[i - 1], b = WORLDS[i];
         assert.ok(b.plates >= a.plates && b.minTier >= a.minTier, `${b.name} plates / gate floor`);
         assert.ok(!(b.checkpoint && !a.checkpoint), `${b.name} flag`);
-        assert.ok(b.obstacles.gapW[1] >= a.obstacles.gapW[1] && b.obstacles.tall >= a.obstacles.tall, `${b.name} obstacles`);
+        for (const k of ['tall', 'crates', 'combos', 'ledges']) assert.ok((b.obstacles[k] || 0) >= (a.obstacles[k] || 0), `${b.name} obstacles: ${k}`);
+        assert.ok(b.obstacles.gapW[1] >= a.obstacles.gapW[1], `${b.name} obstacles: holes`);
         assert.ok(b.boss.seconds <= a.boss.seconds, `${b.name} boss fuse`);
         assert.ok(b.boss.needBlocks.tier >= a.boss.needBlocks.tier, `${b.name} boss door`);
     }
@@ -634,6 +636,48 @@ await test('screens: 5 right in a row shows the ramp message and puts a ramp on 
     assert.ok(launched, 'the car takes the ramp');
 });
 
+// ---------- Terrain: one new thing per world ----------
+
+await test('terrain: one new thing per world, earlier ones kept', () => {
+    const stats = WORLDS.map(w => {
+        const t = { crates: 0, combos: 0, ledges: 0, features: 0 };
+        for (let seed = 1; seed <= 40; seed++) {
+            const c = buildCourse(seed, 8, 4, w.obstacles);
+            t.crates += c.crates.length; t.ledges += c.ledges.length;
+            t.combos += c.crates.filter(k => c.gaps.some(g => k.x - (g.x + g.w) === COMBO_GAP)).length;
+            t.features += c.crates.length + c.gaps.length + c.ledges.length;
+        }
+        return t;
+    });
+    console.log('   per 40 courses: ' + stats.map((t, i) => `W${i + 1} boxes ${t.crates}, combos ${t.combos}, ledges ${t.ledges}`).join(' · '));
+    assert.ok(stats[2].crates > stats[1].crates * 1.4, 'World 3: more boxes');
+    assert.strictEqual(stats[2].combos, 0);
+    assert.ok(stats[3].combos > 20, 'World 4: hole-then-box combos');
+    assert.strictEqual(stats[3].ledges, 0);
+    assert.ok(stats[4].ledges > 40 && stats[4].combos > 0 && stats[4].crates > stats[1].crates, 'World 5: raised ground, plus everything before');
+});
+
+await test('terrain: raised ground must be jumped onto; he can run along it and drop off the end', () => {
+    const course = buildCourse(1, 8, 4, WORLDS[4].obstacles);
+    const ledge = course.ledges.find(l => l.x > 300);
+    course.gaps.length = 0; course.crates.length = 0;
+    course.ledges.splice(0, course.ledges.length, ledge);
+    course.gates.forEach(g => { g.open = true; });
+    let bumps = 0;
+    const game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++ } });
+    Object.assign(game.torch, { x: ledge.x - 60 });
+    for (let i = 0; i < 240; i++) game.step(1 / 120);
+    assert.ok(bumps >= 1 && game.torch.x < ledge.x, 'running into the side bounces him back');
+    let onTop = false;
+    for (let k = 0; k < 10 && !onTop; k++) {
+        game.jump();
+        for (let i = 0; i < 80; i++) { game.step(1 / 120); if (game.torch.grounded && game.torch.y === GROUND_Y - ledge.h) onTop = true; }
+    }
+    assert.ok(onTop, 'a jump lands him on top');
+    for (let i = 0; i < 240; i++) game.step(1 / 120);
+    assert.ok(game.torch.x > ledge.x + ledge.w && game.torch.y === GROUND_Y, 'he drops off the end back to the floor');
+});
+
 // ---------- Screens ----------
 
 await test('screens: map → words → level → gate → plates locked, then one answer only', async () => {
@@ -892,7 +936,7 @@ await test('turbo: 3 right in a row turns it on, a miss turns it off, and it nev
     }
 });
 
-await test('turbo: the car is faster, smashes crates for a bolt, and pulls bolts in', () => {
+await test('turbo: the car is faster and pulls bolts in, but cannot break boxes (it must jump them)', () => {
     const course = buildCourse(3, 8, 4, WORLDS[2].obstacles);
     const walk = turbo => {
         const game = createGame({ course: structuredClone(course), canvas: null });
@@ -904,14 +948,17 @@ await test('turbo: the car is faster, smashes crates for a bolt, and pulls bolts
     assert.ok(walk(true) > walk(false) * 1.4, 'faster in car mode');
     const c = structuredClone(course);
     const crate = c.crates.find(k => k.x > 200);
-    let smashed = 0, bumps = 0;
-    const game = createGame({ course: c, canvas: null, hooks: { onSmash: () => smashed++, onBump: () => bumps++ } });
+    c.gaps.length = 0;
+    let bumps = 0;
+    const game = createGame({ course: c, canvas: null, hooks: { onBump: () => bumps++ } });
     game.setTurbo(true);
     c.gates.forEach(g => { g.open = true; });
     Object.assign(game.torch, { x: crate.x - 30 });
-    for (let i = 0; i < 120; i++) game.step(1 / 120);
-    assert.ok(crate.broken && smashed >= 1, 'crate smashed');
-    assert.strictEqual(bumps, 0, 'no bump, no lost bolts');
+    for (let i = 0; i < 240; i++) game.step(1 / 120);
+    assert.ok(!crate.broken, 'the car does not break the box');
+    assert.ok(bumps >= 1 && game.torch.x < crate.x, 'it bounces off');
+    for (let k = 0; k < 10 && game.torch.x < crate.x + 20; k++) { game.jump(); for (let i = 0; i < 60; i++) game.step(1 / 120); }
+    assert.ok(game.torch.x > crate.x + 20, 'a jump gets the car over');
     // Magnet: a bolt 30px away is collected in car mode.
     const m = structuredClone(course);
     m.gates.forEach(g => { g.open = true; });
@@ -1109,6 +1156,30 @@ await test('level: a goal word that is not ready yet shows how close it is', asy
         await sleep(3);
     }
     assert.ok(msgs.some(t => /🎯 \w+: 1 of 3 to Silver/.test(t)), msgs.join(' | '));
+});
+
+// ---------- Sounds: near-sound pairs (tool / tall, pool / pull) ----------
+
+await test('sounds: near-sound pairs never share a hear-it gate, but may share a look-only gate', () => {
+    const { NEAR_SOUNDS, soundsClose, speechRate } = content;
+    assert.ok(soundsClose('tool', 'tall') && soundsClose('pool', 'pull') && soundsClose('Tall', 'tool'));
+    assert.ok(!soundsClose('tool', 'tank'));
+    assert.ok(speechRate('tool') < speechRate('tank'), 'near-sound words are spoken slower');
+    const rng = mulberry32(71);
+    let lookTogether = 0;
+    for (const w of ['tall', 'pull', 'cool', 'moon', 'tool', 'full']) {
+        const item = ALL_ITEMS.find(i => i.word === w);
+        if (!item) continue;
+        for (let k = 0; k < 300; k++) {
+            const tier = k % 3; // 0–1 hear it, 2 flash (look only)
+            const gate = g.buildGate(item, tier, rng, -1, 3 + (k % 2));
+            const close = gate.plates.filter(p => p !== w && soundsClose(p, w));
+            if (gate.mode === 'hear') assert.deepStrictEqual(close, [], `${w} hear gate: ${gate.plates}`);
+            else if (close.length) lookTogether++;
+        }
+    }
+    assert.ok(lookTogether > 0, 'look-only gates still test tool vs tall by the letters');
+    assert.ok(NEAR_SOUNDS.some(gr => gr.includes('tool') && gr.includes('tall')) && NEAR_SOUNDS.some(gr => gr.includes('pool') && gr.includes('pull')));
 });
 
 console.log(failures ? `\n${failures} Torch Quest test(s) failed` : '\nAll Torch Quest tests passed');

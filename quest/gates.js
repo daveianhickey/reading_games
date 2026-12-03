@@ -13,10 +13,11 @@
 //   2. Same length: every plate is within one letter of the target, and at least one wrong
 //      plate is exactly as long as the target, so length never singles it out.
 //   3. No odd-one-in: the target is never the plate most like all the others.
-//   4. Fair to the ear: no sound-alikes (to / too) in hear-it gates.
+//   4. Fair to the ear: no sound-alikes (to / too) or near-sounds the voice blurs (tool / tall)
+//      in hear-it gates.
 // Real words come first. If there are not enough, an "alien word" (a made-up word he can
 // decode, like the ones in the Year 1 phonics check) fills in: at most one per gate.
-import { ALL_ITEMS, DISTRACTOR_WORDS, HOMOPHONES, soundsSame } from './content.js';
+import { ALL_ITEMS, DISTRACTOR_WORDS, HOMOPHONES, soundsSame, soundsClose } from './content.js';
 import { WORD_BANK } from './wordbank.js';
 import { segment } from '../stories/decodable.js';
 
@@ -89,6 +90,7 @@ export function fairnessProblems(plates, target, mode = 'hear') {
         if (!short && !sameStart(target, w)) problems.push(`${w}: starts differently from ${target}`);
         if (!closeLength(target, w)) problems.push(`${w}: length gives ${target} away`);
         if (mode !== 'sentence' && soundsSame(w, target)) problems.push(`${w}: sounds like ${target}`);
+        else if (mode === 'hear' && soundsClose(w, target)) problems.push(`${w}: sounds too close to ${target} to hear the difference`);
     }
     if (!others.some(w => w.length === target.length)) problems.push(`${target} is the only plate of its length`);
     if (plates.length >= 3 && isOddOneIn(plates, target)) problems.push(`${target} is the odd one in`);
@@ -140,11 +142,12 @@ function shuffle(list, rng) {
 
 const cache = new Map();
 // Real words that pass rules 1, 2 and 4 for this target, best first for the tier.
-function fairPool(word, near, sentence) {
-    const key = `${word}|${near}|${sentence}`;
+function fairPool(word, near, sentence, hear = false) {
+    const key = `${word}|${near}|${sentence}|${hear}`;
     if (!cache.has(key)) {
         const lex = sentence ? SENTENCE_LEXICON : PLATE_LEXICON;
-        const pool = lex.filter(w => w !== word && sameStart(word, w) && closeLength(word, w) && !soundsSame(w, word));
+        const same = hear ? soundsClose : soundsSame;
+        const pool = lex.filter(w => w !== word && sameStart(word, w) && closeLength(word, w) && !same(w, word));
         // Copper and up: look-alikes first. Scrap: words that differ a lot after the first letter.
         pool.sort((a, b) => near ? similarity(word, b) - similarity(word, a) : similarity(word, a) - similarity(word, b));
         cache.set(key, pool);
@@ -153,15 +156,16 @@ function fairPool(word, near, sentence) {
 }
 
 // n wrong plates for a word. near: look-alikes (Copper+) or clearly different (Scrap).
-export function wrongPlates(word, n, rng = Math.random, { near = true, sentence = false } = {}) {
-    let pool = fairPool(word, near, sentence);
+export function wrongPlates(word, n, rng = Math.random, { near = true, sentence = false, hear = false } = {}) {
+    let pool = fairPool(word, near, sentence, hear);
+    const same = hear ? soundsClose : soundsSame;
     const partner = sentence ? HOMOPHONES.find(g => g.includes(low(word)))?.find(w => w !== low(word) && TRICKY_WORDS.has(w)) : null;
     const aliens = alienWords(word);
     let best = null;
     for (let attempt = 0; attempt < 30; attempt++) {
         // A random pick from the best few keeps gates varied without losing their character.
         const chosen = partner ? [partner] : [];
-        const fresh = w => !chosen.includes(w) && !chosen.some(c => soundsSame(c, w));
+        const fresh = w => !chosen.includes(w) && !chosen.some(c => same(c, w));
         const bestOf = list => shuffle(list.slice(0, Math.max(3, Math.ceil(list.length / 2))), rng);
         // Exactly the same length whenever there are enough real words, so length tells him nothing.
         const sameLens = pool.filter(w => w.length === word.length);
@@ -186,14 +190,14 @@ export function wrongPlates(word, n, rng = Math.random, { near = true, sentence 
         if (chosen.length < n && aliens.length && !chosen.some(isAlien)) chosen.push(aliens[Math.floor(rng() * aliens.length)]);
         // Still short (should not happen; the tests check): borrow any close-length word.
         if (chosen.length < n) {
-            for (const w of shuffle((sentence ? SENTENCE_LEXICON : PLATE_LEXICON).filter(w => closeLength(word, w) && w !== word && !soundsSame(w, word)), rng)) {
+            for (const w of shuffle((sentence ? SENTENCE_LEXICON : PLATE_LEXICON).filter(w => closeLength(word, w) && w !== word && !same(w, word)), rng)) {
                 if (chosen.length >= n) break;
                 if (!chosen.includes(w)) chosen.push(w);
             }
         }
         const plates = [word, ...chosen.slice(0, n)];
         // Length and first letter are the shortcuts he really used, so they weigh most.
-        const problems = fairnessProblems(plates, word, sentence ? 'sentence' : 'hear')
+        const problems = fairnessProblems(plates, word, sentence ? 'sentence' : hear ? 'hear' : 'flash')
             .reduce((sum, p) => sum + (/odd one in/.test(p) ? 1 : 3), 0);
         if (!best || problems < best.problems) best = { plates, problems };
         if (!problems) break;
@@ -223,7 +227,7 @@ export function gateMode(item, tier) {
 // avoidIndex: a plate position the right answer must not take (it was there twice running).
 export function buildGate(item, tier, rng = Math.random, avoidIndex = -1, plates = PLATES) {
     const mode = gateMode(item, tier);
-    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence: mode === 'sentence' });
+    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence: mode === 'sentence', hear: mode === 'hear' });
     let correctIndex = Math.floor(rng() * plates);
     if (correctIndex === avoidIndex) correctIndex = (correctIndex + 1 + Math.floor(rng() * (plates - 1))) % plates;
     const list = [...wrong];

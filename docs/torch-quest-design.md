@@ -68,7 +68,7 @@ game.**
   “video game” layer. Bumping into something bounces Torch back and spills a few bolts (the
   coin). It never costs a heart. A hole gets a plank after two falls, but a crate never
   breaks when he walks into it: he has to jump it (parent's request, once jumping was easy for
-  him). Only the Turbo car smashes crates.
+  him). Boxes never break, not even for the Turbo car: everyone jumps them.
 - Every 10–15 seconds the path is blocked by a **word gate**. Time slows, Torch's radio says a
   word, and three plates slide in. He taps the plate with that word. Right: the gate opens and
   he runs on. Wrong: the plate crumbles and he **loses a heart**.
@@ -111,6 +111,13 @@ The number of plates comes from the world (3 in Worlds 1–2, 4 from World 3, §
 GPC gates work the same way with decodable words: the radio says “chomp”, the plates are
 *chomp / chimp / champ*. At tier 4 the gap sentence comes from the item's clue in the curriculum;
 decodable words have no clue sentence, so at Gold they stay flash-and-find.
+
+**Near-sound words.** The browser voice blurs some vowels: *tool* sounds like *tall*, *pool*
+like *pull* (parent's report). `NEAR_SOUNDS` in `quest/content.js` lists these pairs (*tool/tall,
+cool/call, fool/fall/full, pool/pull, soon/sun, boot/but/boat, hoot/hut/hot, moon/moan…*).
+They never share a hear-it gate, and these words are spoken more slowly (rate 0.62) to stretch
+the vowel. Look-only gates (flash, sentence) may still use them: there the letters are the test.
+Recorded clips (an item's `audio` field) would fix this properly.
 
 **Fair plates.** A hear-it gate never shows a word that sounds the same as the target
 (*to / too*, *there / their*, *would / wood*): he cannot tell those apart by ear, so it would be
@@ -314,7 +321,7 @@ Two things make the game harder. Each **word** gets harder as its block climbs (
 | Plates per gate | 3 | 3 | **4** | 4 | 4 |
 | Easiest gate | hear it | hear it | **look-alikes** | look-alikes | look-alikes |
 | Mid-level flag | yes | yes | **no, full level** | no | no |
-| Jumps | small gaps | wider gaps | **double crates** | more of both | widest |
+| Course (one new thing per world, earlier ones kept) | small holes and boxes | **wider holes** | **more boxes** (some double height) | **combos**: a hole, then a box straight after | **raised ground** to jump up onto, plus everything before |
 | Boss fuse | 12 s | 11 s | 10 s | 9 s | 9 s (12 balls) |
 | Boss door | 6 Copper blocks | 10 Copper | **4 Silver** | 8 Silver | **4 Gold** |
 
@@ -509,7 +516,7 @@ Keep the core rule (bumps never cost hearts; reading decides the level), and mak
 part worth playing:
 
 1. **Reading powers Torch up (Turbo).** Three first-try right answers in a row fill a power bar,
-   and Torch **transforms into his car** for the next stretch: faster, smashes crates, pulls
+   and Torch **transforms into his car** for the next stretch: faster, pulls
    bolts in like a magnet, and leaves flames. A wrong answer ends it. This links good reading to
    the most fun moment of the game, and uses the robot-to-car transform from the stories.
 2. **Hold to jump higher.** A quick tap is a hop and a held tap a big jump. It is a small
@@ -550,7 +557,7 @@ Prices are tuned so a good level buys one small thing.
 
 - **Turbo (13c.1), built.**
   - Three right answers in a row fill the ⚡ meter in the HUD, and Torch transforms into his car (pixel car with a flame trail, an engine roar and “⚡ TURBO!”).
-  - In car mode he runs about 60% faster, smashes crates for a bolt instead of bouncing off, and pulls in bolts from about three times as far.
+  - In car mode he runs about 60% faster and pulls in bolts from about three times as far.
   - The next wrong answer, or going back to the flag, ends it.
   - It never touches the gates: the same seed gives the same plates with or without Turbo (tested), and every course can be cleared at car speed (tested).
   - Code: `TURBO_STREAK` and `run.turbo` in `quest/run.js`; `setTurbo` in `quest/runner.js`.

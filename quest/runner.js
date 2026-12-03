@@ -95,6 +95,9 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 
 export function createGame({ course, canvas, hooks = {}, autoJump = false, theme = 'scrap', boss = null, flips = true }) {
     course.ramps = course.ramps || [];
+    course.ledges = course.ledges || [];
+    // Height of the ground under x: raised ground (World 5 ledges) or the normal floor.
+    const floorAt = x => { const l = course.ledges.find(k => x >= k.x && x <= k.x + k.w); return l ? GROUND_Y - l.h : GROUND_Y; };
     const T = THEMES[theme] || THEMES.scrap;
     let ctx = null;
     try { ctx = canvas?.getContext?.('2d') || null; } catch (e) { ctx = null; }
@@ -114,7 +117,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
         // Boss stages: how many hits Darkstorm's drone can still take (shown as a bar).
         bossHp: boss ? boss.hp : 0,
         turbo: false,
-        // Reading streak reward: faster, smashes crates, pulls in bolts. Jumping still works.
+        // Reading streak reward: faster and pulls in bolts. Boxes still have to be jumped.
         setTurbo(on) { game.turbo = !!on; },
         get flying() { return !!flight; },
 
@@ -124,7 +127,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             const gate = course.gates[gateI] || course.gates[course.gates.length - 1];
             const x = Math.max(torch.x + 70, gate ? gate.x + 40 : torch.x + 70);
             const clear = o => o.x + (o.w || 16) < x - 10 || o.x > x + RAMP_SPAN;
-            for (const list of [course.gaps, course.crates]) {
+            for (const list of [course.gaps, course.crates, course.ledges]) {
                 for (let i = list.length - 1; i >= 0; i--) if (!clear(list[i])) list.splice(i, 1);
             }
             const ramp = { x, w: RAMP_W, h: RAMP_H, used: false };
@@ -165,8 +168,12 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
 
             if (autoJump && torch.grounded) {
                 const ahead = torch.x + 14;
-                const lead = game.turbo ? 1.6 : 1;
-                if (course.gaps.some(g => !g.bridged && torch.x + 14 * lead > g.x && torch.x < g.x) || (!game.turbo && course.crates.some(c => !c.broken && torch.x + (c.h > 16 ? 30 : 22) > c.x && torch.x < c.x))) jumpBuffer = BUFFER;
+                const car = game.turbo;
+                const lead = car ? 1.6 : 1;
+                const onFloor = torch.y >= GROUND_Y - 1;
+                if (course.gaps.some(g => !g.bridged && torch.x + 14 * lead > g.x && torch.x < g.x)
+                    || course.crates.some(c => !c.broken && torch.x + (c.h > 16 ? (car ? 45 : 30) : (car ? 30 : 22)) > c.x && torch.x < c.x)
+                    || (onFloor && course.ledges.some(l => torch.x + (car ? 40 : 28) > l.x && torch.x < l.x))) jumpBuffer = BUFFER;
             }
             if (jumpBuffer > 0 && (torch.grounded || sinceGround < COYOTE) && torch.vy >= 0) {
                 torch.vy = JUMP_V; torch.grounded = false; sinceGround = COYOTE; jumpBuffer = 0;
@@ -196,10 +203,18 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 torch.vy += GRAVITY * dt;
                 torch.y += torch.vy * dt;
             }
+            // Raised ground: running into its side bounces him back (like a box). He has to jump up.
+            for (const l of course.ledges) {
+                if (torch.x + 7 > l.x && torch.x < l.x + 4 && torch.y > GROUND_Y - l.h + 2) {
+                    torch.x = l.x - 8;
+                    if (knock <= 0) { knock = 0.35; spill(2); }
+                }
+            }
+            const floor = floorAt(torch.x);
             const gap = course.gaps.find(g => !g.bridged && torch.x > g.x + 3 && torch.x < g.x + g.w - 3);
-            if (torch.y >= GROUND_Y) {
-                if (!gap && prevY <= GROUND_Y + 1) {
-                    torch.y = GROUND_Y; torch.vy = 0; torch.grounded = true; sinceGround = 0;
+            if (torch.y >= floor) {
+                if (!gap && prevY <= floor + 1) {
+                    torch.y = floor; torch.vy = 0; torch.grounded = true; sinceGround = 0;
                     if (flight) { flight = null; sparkle = 0.6; hooks.onLand?.(); }
                 } else {
                     torch.grounded = false;
@@ -223,18 +238,11 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             for (const c of course.crates) {
                 const h = c.h || 16;
                 if (c.broken || torch.x + 7 <= c.x || torch.x - 7 >= c.x + 16 || torch.y <= GROUND_Y - h) continue;
-                if (game.turbo) {
-                    // Car mode smashes straight through, and the crate drops a bolt.
-                    c.broken = true;
-                    game.bolts++;
-                    hooks.onSmash?.(game.bolts);
-                    continue;
-                }
                 if (torch.vy > 0 && prevY <= GROUND_Y - h + 3) {
                     torch.y = GROUND_Y - h; torch.vy = -170; // hop off the top
                 } else if (knock <= 0) {
-                    // Walking into a crate bounces him back and spills bolts. It never breaks:
-                    // he has to jump it (parent's request). Only the Turbo car smashes crates.
+                    // Running into a box bounces him back and spills bolts. It never breaks, even
+                    // for the Turbo car: he always has to jump it (parent's request).
                     knock = 0.35;
                     spill(2);
                 }
@@ -299,6 +307,15 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 }
                 ctx.fillStyle = '#ff7a1a'; ctx.fillRect(x, GROUND_Y - 1, r.w, 2);
                 ctx.fillStyle = '#9aa5b1'; ctx.fillRect(x + r.w - 2, GROUND_Y - r.h, 2, r.h);
+            }
+            for (const l of course.ledges) {
+                const x = Math.floor(l.x - cam);
+                if (x > VIEW.w || x + l.w < 0) continue;
+                ctx.fillStyle = T.ground; ctx.fillRect(x, GROUND_Y - l.h, l.w, l.h);
+                ctx.fillStyle = T.top; ctx.fillRect(x, GROUND_Y - l.h, l.w, 4);
+                ctx.fillStyle = T.seam;
+                for (let i = 0; i < l.w; i += 16) ctx.fillRect(x + i, GROUND_Y - l.h + 4, 1, l.h - 4);
+                ctx.fillRect(x, GROUND_Y - l.h, 2, l.h); ctx.fillRect(x + l.w - 2, GROUND_Y - l.h, 2, l.h);
             }
             for (const c of course.crates) {
                 const x = Math.floor(c.x - cam);
@@ -413,7 +430,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     // but never behind the previous obstacle or an opened gate.
     function respawnX(g) {
         let x = g.x - RESPAWN_BACK;
-        for (const o of [...course.gaps, ...course.crates]) {
+        for (const o of [...course.gaps, ...course.crates, ...course.ledges]) {
             const end = o.x + (o.w || 16);
             if (o !== g && end < g.x && end + 24 > x) x = end + 24;
         }
