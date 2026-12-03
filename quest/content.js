@@ -21,7 +21,9 @@ function level(id, needStars, words, sounds = {}) {
 //   plates      plates per gate (more plates, less lucky guessing)
 //   minTier     every gate is at least this hard (1 = look-alike plates even for new words)
 //   checkpoint  mid-level flag (parent: "mid-level in the early worlds, full level later")
-//   obstacles   what the runner puts between gates
+//   obstacles   what the runner puts between gates: one new thing per world, earlier ones kept
+//               (gapW hole widths, tall double boxes, crates box share, combos hole-then-box,
+//               ledges raised ground)
 //   boss        boss stage: gates, seconds per gate, and what opens its door
 export const WORLDS = [
     {
@@ -40,7 +42,7 @@ export const WORLDS = [
     {
         id: 'w2', name: 'Rain Rail', emoji: '🌧️', theme: 'rain',
         plates: 3, minTier: 0, checkpoint: true,
-        obstacles: { gapW: [30, 38], tall: 0 },
+        obstacles: { gapW: [30, 38], tall: 0 },                             // new: wider holes
         levels: [
             level('2-1', 0, ['was', 'her', 'my'], { ai: ['rain', 'tail', 'wait', 'paint'] }),
             level('2-2', 1, ['you', 'they', 'all'], { igh: ['night', 'light', 'high', 'might'] }),
@@ -53,7 +55,7 @@ export const WORLDS = [
     {
         id: 'w3', name: 'Dark Park', emoji: '🌙', theme: 'park',
         plates: 4, minTier: 1, checkpoint: false,
-        obstacles: { gapW: [32, 40], tall: 0.25 },
+        obstacles: { gapW: [32, 40], tall: 0.25, crates: 0.5 },              // new: more boxes
         levels: [
             level('3-1', 0, ['when', 'what', 'said'], { ar: ['car', 'star', 'dark', 'park'] }),
             level('3-2', 1, ['so', 'have', 'were'], { ur: ['turn', 'burn', 'hurt', 'surf'] }),
@@ -66,7 +68,7 @@ export const WORLDS = [
     {
         id: 'w4', name: 'Oil Port', emoji: '⚓', theme: 'port',
         plates: 4, minTier: 1, checkpoint: false,
-        obstacles: { gapW: [34, 42], tall: 0.3 },
+        obstacles: { gapW: [34, 42], tall: 0.3, crates: 0.5, combos: 0.35 },  // new: hole then box
         levels: [
             level('4-1', 0, ['there', 'little', 'one'], { oi: ['oil', 'coin', 'foil', 'boil'] }),
             level('4-2', 1, ['do', 'children', 'love'], { ear: ['gear', 'near', 'hear', 'clear'] }),
@@ -79,7 +81,7 @@ export const WORLDS = [
     {
         id: 'w5', name: 'Storm Tower', emoji: '⚡', theme: 'storm',
         plates: 4, minTier: 1, checkpoint: false,
-        obstacles: { gapW: [36, 44], tall: 0.35 },
+        obstacles: { gapW: [36, 44], tall: 0.35, crates: 0.5, combos: 0.35, ledges: 0.3 }, // new: raised ground
         levels: [
             level('5-1', 0, ['Mr', 'Mrs', 'your'], { er: ['tower', 'power', 'under', 'hammer'] }),
             level('5-2', 1, ['ask', 'asked', 'should'], { ure: ['pure', 'cure'], er: ['faster', 'laser'] }),
@@ -122,6 +124,25 @@ export const HOMOPHONES = [
     ['sight', 'site'], ['would', 'wood'], ['your', 'yore'], ['dear', 'deer'], ['main', 'mane'],
     ['rain', 'rein'], ['wait', 'weight'], ['might', 'mite'], ['made', 'maid'], ['road', 'rode']
 ];
+// Words that only differ by a close vowel (oo vs u / a / o / oa), which the browser voice
+// blurs: "tool" and "tall", "pool" and "pull" sound alike (parent's report). A hear-it gate
+// never puts them together; look-only gates (flash, sentence) may, because there the letters
+// are the test. Their words are also spoken a little slower, to stretch the vowel.
+export const NEAR_SOUNDS = [
+    ['tool', 'tall'], ['cool', 'call'], ['fool', 'fall', 'full'], ['pool', 'pull'],
+    ['soon', 'sun'], ['boot', 'but', 'boat'], ['boots', 'boats'], ['hoot', 'hut', 'hot'],
+    ['moon', 'moan'], ['moose', 'mouse'], ['room', 'rum'], ['loop', 'lap']
+];
+const NEAR_WORDS = new Set(NEAR_SOUNDS.flat());
+export function soundsClose(a, b) {
+    const x = a.toLowerCase(), y = b.toLowerCase();
+    return soundsSame(x, y) || NEAR_SOUNDS.some(g => g.includes(x) && g.includes(y));
+}
+// Speech rate for a word: slower for words with a near-sound partner.
+export function speechRate(word) {
+    return NEAR_WORDS.has(word.toLowerCase()) ? 0.62 : 0.85;
+}
+
 export function soundsSame(a, b) {
     const x = a.toLowerCase(), y = b.toLowerCase();
     return x === y || HOMOPHONES.some(g => g.includes(x) && g.includes(y));

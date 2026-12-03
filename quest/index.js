@@ -3,12 +3,15 @@
 // the scrolling game is runner.js. Plates are real buttons laid over the canvas.
 import { say, sfx, unlockSticker, reducedMotion } from '../phonics/engine.js';
 import { rollCrate, STICKER_FALLBACK_BOLTS } from './rewards.js';
-import { LEVELS, WORLDS, worldItems } from './content.js';
+import { LEVELS, WORLDS, worldItems, speechRate } from './content.js';
 import { loadState, saveState, itemState, isRusty, inForge, isLevelUnlocked, isWorldUnlocked, bossDoor, doorGoal, worldStars, totalStars, finishLevel, failLevel, TIERS, TICKS_TO_PROMOTE } from './mastery.js';
 import { unlikeWords } from './gates.js';
 import { createRun, createTapGuard, MAX_HEARTS, CHECKPOINT_AFTER, TURBO_STREAK, RAMP_STREAK } from './run.js';
 import { buildCourse } from './level.js';
 import { createGame, VIEW } from './runner.js';
+
+// Say a word, slower when it has a near-sound partner (tool / tall) so the vowel is clearer.
+const sayWord = w => say(w, { rate: speechRate(w) });
 
 const TIER_EMOJI = ['⚙️', '🟫', '⬜', '🟨'];
 
@@ -331,7 +334,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 ${goalPanel(level)}
                 <div class="tq-row"><button class="tq-btn alt" id="tq-map">Map</button><button class="tq-btn" id="tq-go">Go! ▶</button></div>
             </div></div></div>`;
-        container.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => say(b.dataset.word)));
+        container.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => sayWord(b.dataset.word)));
         container.querySelector('#tq-map').addEventListener('click', showMap);
         container.querySelector('#tq-go').addEventListener('click', () => startLevel(levelIndex));
     }
@@ -355,8 +358,8 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             // 1. Look and listen.
             bay.innerHTML = `<h2>🛠️ Training Bay</h2><div class="tq-learn">${word}</div>
                 <div class="tq-row"><button class="tq-btn alt" id="tq-hear">🔊 Hear it</button><button class="tq-btn" id="tq-ready">I've got it ▶</button></div>`;
-            say(word);
-            bay.querySelector('#tq-hear').addEventListener('click', () => say(word));
+            sayWord(word);
+            bay.querySelector('#tq-hear').addEventListener('click', () => sayWord(word));
             bay.querySelector('#tq-ready').addEventListener('click', () => {
                 // 2. Find it, with help: a wrong tap says its own word and the right one glows.
                 const plates = [...unlikeWords(word, 2, rng)];
@@ -364,16 +367,16 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 plates.splice(at, 0, word);
                 bay.innerHTML = `<h2>Find “${word}”</h2><button class="tq-speak" aria-label="Say the word again">🔊</button>
                     <div class="tq-plates">${plates.map((w, i) => `<button class="tq-plate" data-i="${i}">${w}</button>`).join('')}</div>`;
-                bay.querySelector('.tq-speak').addEventListener('click', () => say(word));
-                say(word);
+                bay.querySelector('.tq-speak').addEventListener('click', () => sayWord(word));
+                sayWord(word);
                 bay.querySelectorAll('.tq-plate').forEach(b => b.addEventListener('click', () => {
                     const i = Number(b.dataset.i);
                     if (i !== at) {
-                        sfx.boing(); say(plates[i]); b.disabled = true; b.style.opacity = '.4';
+                        sfx.boing(); sayWord(plates[i]); b.disabled = true; b.style.opacity = '.4';
                         bay.querySelectorAll('.tq-plate')[at].classList.add('hint');
                         return;
                     }
-                    b.classList.add('right'); sfx.lock(); say(word);
+                    b.classList.add('right'); sfx.lock(); sayWord(word);
                     k++;
                     later(step, opts.feedbackMs ?? 900);
                 }));
@@ -445,7 +448,6 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 onJump: () => sfx.jump(),
                 onBolt: () => { sfx.coin(); hud(); },
                 onBump: () => { sfx.boing(); hud(); },
-                onSmash: () => { sfx.slam(); sfx.coin(); hud(); },
                 onLaunch: () => { sfx.whoosh(); sfx.powerUp(); },
                 onLand: () => { sfx.slam(); sfx.fanfare(); },
                 onGate: showGate,
@@ -486,8 +488,8 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 later(unlock, Math.max(lockMs, opts.sentenceLockMs ?? 1500));
             } else {
                 $('.tq-prompt').innerHTML = '<button class="tq-speak" aria-label="Say the word again">🔊</button>';
-                $('.tq-speak').addEventListener('click', () => say(gate.word));
-                say(gate.word);
+                $('.tq-speak').addEventListener('click', () => sayWord(gate.word));
+                sayWord(gate.word);
                 later(unlock, lockMs);
             }
         }
@@ -556,7 +558,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 // (The right word is also said aloud.)
                 if (index < 0) $('.tq-msg').textContent = `Too slow! It was “${res.word}”.`;
                 else $('.tq-msg').innerHTML = `<span class="tq-sr">This one is “${res.word}”.</span>${compareHTML(plates[index].textContent, res.word)}`;
-                say(res.word);
+                sayWord(res.word);
             }
             hud();
             const next = () => {
@@ -596,7 +598,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                         : '<button class="tq-btn" id="tq-again">↻ Start again</button>'}
                 </div>`;
             const failed = () => { failLevel(state, level.id); saveState(state); };
-            overlay.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => say(b.dataset.word)));
+            overlay.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => sayWord(b.dataset.word)));
             overlay.querySelector('#tq-map').addEventListener('click', () => { failed(); showMap(); });
             overlay.querySelector('#tq-again')?.addEventListener('click', () => { failed(); startLevel(levelIndex); });
             overlay.querySelector('#tq-train')?.addEventListener('click', () => { failed(); showTraining(levelIndex, run.missed.slice(0, 3)); });
