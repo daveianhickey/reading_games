@@ -63,9 +63,12 @@ export function lettersToWrite(word, soundId) {
 //   sounds: [gpc ids]            words with one of these sounds are accepted from the selection
 //   defaults: [item ids]         starter set
 //   readPrompt, writePrompt      prompt text for each kind of round
-//   scene(el, shell)             draws the journey into `el`; returns { advance(step), finale(announce) }
-//                                finale picks one of its random endings, calls announce(title) as it
-//                                starts, plays it and resolves to { emoji, title } for the reward card
+//   finalePrompt                 prompt while the finale builds up (default 'Here it comes!')
+//   scene(el, shell)             draws the journey into `el` (with scene-kit.js); returns
+//                                { advance(step), finale(announce) }. advance plays one word's hit.
+//                                finale runs with the scene grown to fill the screen: it picks one of its
+//                                random endings, calls announce(title) as it starts, plays it and resolves
+//                                to { emoji, title } for the reward card (emoji may be a trophy() picture)
 //   again                        function to start a new game
 // }
 export function createReadWriteGame(container, words, onBack, cfg) {
@@ -84,26 +87,50 @@ export function createReadWriteGame(container, words, onBack, cfg) {
     shell.stage.innerHTML = `
         <style>
             .rw { display: flex; flex-direction: column; align-items: center; gap: 1rem; height: 100%; }
-            .rw-scene { position: relative; width: 100%; max-width: 760px; height: clamp(110px, 20vh, 160px); border-radius: 24px; overflow: hidden; box-shadow: inset 0 6px 18px rgba(0,0,0,0.35); }
-            .rw-card { width: 100%; max-width: 760px; box-sizing: border-box; padding: 1rem; border-radius: 24px; background: rgba(255,255,255,0.93); color: #2F3542;
-                box-shadow: 0 8px 0 rgba(0,0,0,0.2); display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-            .rw-sign { font-size: clamp(2.6rem, 12vw, 4.6rem); font-weight: 900; letter-spacing: 0.04em; padding: 0.1rem 1.2rem; border-radius: 20px; background: #fff8dc; border: 5px solid var(--rw-accent, #6c5ce7); }
-            .rw-snd { color: var(--rw-accent, #6c5ce7); text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.12em; }
-            .rw-sign.done, .rw-slots.done { box-shadow: 0 0 0 6px #FFE66D, 0 0 30px #FFE66D; }
+            /* The scene is an illustrated SVG (scene-kit.js). At the finale it grows to fill the screen. */
+            .rw-scene { position: relative; flex: none; width: 100%; max-width: 900px; height: clamp(150px, 27vh, 250px); border-radius: 22px; overflow: hidden;
+                box-shadow: 0 0 0 2px rgba(255,255,255,0.08), 0 0 30px color-mix(in srgb, var(--rw-accent, #6c5ce7) 35%, transparent), inset 0 0 40px rgba(0,0,0,0.6);
+                transition: height .8s cubic-bezier(.5,0,.2,1); }
+            .rw.finale .rw-scene { height: min(74vh, 680px); }
+            .rw.finale .rw-card { display: none; }
+            /* Dark glass card; the word to read stays dark on light, the clearest for a new reader. */
+            .rw-card { width: 100%; max-width: 760px; box-sizing: border-box; padding: 1rem; border-radius: 24px; color: #fff;
+                background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03)), rgba(6,8,20,0.55);
+                border: 2px solid rgba(255,255,255,0.25); border: 2px solid color-mix(in srgb, var(--rw-accent, #6c5ce7) 55%, transparent);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+                display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+            .rw-sign { font-size: clamp(2.6rem, 12vw, 4.6rem); font-weight: 900; letter-spacing: 0.04em; padding: 0.1rem 1.2rem; border-radius: 18px; color: #1d1f2b;
+                background: linear-gradient(180deg, #fffaf0, #efe6d2); border: 4px solid var(--rw-accent, #6c5ce7); box-shadow: 0 0 22px color-mix(in srgb, var(--rw-accent, #6c5ce7) 45%, transparent); }
+            .rw-snd { color: var(--rw-dark, #6c5ce7); text-decoration: underline; text-decoration-color: var(--rw-accent, #6c5ce7); text-decoration-thickness: 0.09em; text-underline-offset: 0.12em; }
+            .rw-sign.done, .rw-slots.done { box-shadow: 0 0 0 5px var(--rw-glow, #FFE66D), 0 0 40px var(--rw-accent, #FFE66D); }
             .rw-row { display: flex; gap: clamp(0.6rem, 3vw, 1.4rem); justify-content: center; flex-wrap: wrap; }
-            .rw-pic { width: clamp(96px, 26vw, 140px); aspect-ratio: 1; border-radius: 26px; border: 5px solid var(--rw-accent, #6c5ce7); background: #f3f0ff; font-size: clamp(3.4rem, 12vw, 5rem);
-                cursor: pointer; box-shadow: 0 7px 0 var(--rw-dark, #4834d4); font-family: inherit; }
+            .rw-pic { width: clamp(96px, 26vw, 140px); aspect-ratio: 1; border-radius: 22px; border: 3px solid var(--rw-accent, #6c5ce7); font-size: clamp(3.4rem, 12vw, 5rem);
+                background: radial-gradient(circle at 50% 35%, #ffffff, #dfe4ee); cursor: pointer; box-shadow: 0 6px 0 var(--rw-dark, #4834d4), 0 0 16px color-mix(in srgb, var(--rw-accent, #6c5ce7) 30%, transparent); font-family: inherit; }
             .rw-pic:active, .rw-tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--rw-dark, #4834d4); }
-            .rw-pic.dim, .rw-tile.dim { opacity: 0.35; }
-            .rw-picture { font-size: clamp(4rem, 16vw, 6rem); line-height: 1; cursor: pointer; background: none; border: none; }
+            .rw-pic.dim, .rw-tile.dim { opacity: 0.3; filter: grayscale(1); }
+            .rw-picture { font-size: clamp(4rem, 16vw, 6rem); line-height: 1; cursor: pointer; background: none; border: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rw-accent, #fff) 60%, transparent)); }
             .rw-slots { display: flex; gap: 0.4rem; padding: 0.4rem; border-radius: 18px; }
-            .rw-slot { position: relative; min-width: 1.2em; height: 1.5em; padding: 0 0.1em; border-bottom: 6px solid #2F3542; font-size: clamp(2.4rem, 11vw, 4.2rem); font-weight: 900; text-align: center; line-height: 1.4; }
-            .rw-slot.snd { color: var(--rw-accent, #6c5ce7); border-bottom-color: var(--rw-accent, #6c5ce7); }
+            .rw-slot { position: relative; min-width: 1.2em; height: 1.5em; padding: 0 0.1em; border-bottom: 6px solid rgba(255,255,255,0.85); color: #fff; font-size: clamp(2.4rem, 11vw, 4.2rem); font-weight: 900; text-align: center; line-height: 1.4; }
+            .rw-slot.snd { color: var(--rw-glow, #6c5ce7); border-bottom-color: var(--rw-accent, #6c5ce7); text-shadow: 0 0 14px var(--rw-accent, #6c5ce7); }
             .rw-slot.magic::after { content: '✨'; position: absolute; top: -0.55em; right: -0.2em; font-size: 0.45em; }
-            .rw-slot.next { border-bottom-color: #0984e3; background: rgba(116,185,255,0.25); border-radius: 10px 10px 0 0; }
-            .rw-tile { width: clamp(68px, 17vw, 88px); aspect-ratio: 1; border-radius: 20px; border: 5px solid var(--rw-accent, #6c5ce7); background: #fff; color: #2F3542; font-family: inherit;
-                font-size: clamp(2.2rem, 8.5vw, 3rem); font-weight: 900; cursor: pointer; box-shadow: 0 7px 0 var(--rw-dark, #4834d4); }
-            .rw-pop { font-weight: 900; font-size: clamp(1.2rem, 4.5vw, 1.6rem); color: var(--rw-dark, #4834d4); min-height: 1.6em; text-align: center; }
+            .rw-slot.next { border-bottom-color: var(--rw-glow, #74b9ff); background: color-mix(in srgb, var(--rw-accent, #74b9ff) 22%, transparent); border-radius: 10px 10px 0 0; }
+            .rw-tile { width: clamp(68px, 17vw, 88px); aspect-ratio: 1; border-radius: 18px; border: 3px solid var(--rw-accent, #6c5ce7); background: linear-gradient(180deg, #fff, #e4e8f0); color: #1d1f2b; font-family: inherit;
+                font-size: clamp(2.2rem, 8.5vw, 3rem); font-weight: 900; cursor: pointer; box-shadow: 0 6px 0 var(--rw-dark, #4834d4); }
+            .rw-pop { font-weight: 900; font-size: clamp(1.2rem, 4.5vw, 1.6rem); color: var(--rw-glow, #fff); min-height: 1.6em; text-align: center; }
+            /* Trophy reward card: dark, glowing, with a picture of what he made and its name. */
+            .y1-theme-${cfg.theme} .y1-reward { background: rgba(0,0,0,0.6); }
+            .y1-theme-${cfg.theme} .y1-reward-card { color: #fff; border: 3px solid var(--rw-accent); padding: 1.4rem 2rem; background: #12101c;
+                background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--rw-accent) 35%, #10101c) 0%, #0b0b16 70%);
+                box-shadow: 0 0 0 6px rgba(0,0,0,0.4), 0 0 60px color-mix(in srgb, var(--rw-accent) 60%, transparent); }
+            .y1-theme-${cfg.theme} .y1-reward-card h2 { color: var(--rw-glow); text-shadow: 0 0 18px var(--rw-accent); font-size: clamp(1.5rem, 5vw, 2.1rem); }
+            .y1-theme-${cfg.theme} .y1-reward-emoji { animation: none; }
+            .y1-theme-${cfg.theme} .y1-sticker-unlock { color: var(--rw-glow); }
+            .rw-trophy { display: flex; flex-direction: column; align-items: center; }
+            .rw-trophy svg { height: clamp(130px, 28vh, 220px); width: auto; max-width: 75vw; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rw-accent) 70%, transparent)); animation: rw-float 3s ease-in-out infinite; }
+            .rw-trophy-name { font-size: clamp(1.8rem, 7vw, 2.6rem); font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.1;
+                color: var(--rw-glow); background: linear-gradient(180deg, #fff, var(--rw-glow)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 10px var(--rw-accent)); }
+            .rw-trophy-kind { font-size: 1rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.75; }
+            @keyframes rw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
         </style>
         <div class="rw rw-${cfg.key}">
             <div class="rw-scene" id="rw-scene"></div>
@@ -303,7 +330,11 @@ export function createReadWriteGame(container, words, onBack, cfg) {
 
     async function complete() {
         card.innerHTML = '';
+        // The finale: the card goes, the scene grows to fill the screen, then the scene plays its ending.
+        shell.stage.querySelector('.rw').classList.add('finale');
+        shell.prompt.textContent = cfg.finalePrompt || 'Here it comes!';
         sfx.powerUp();
+        await shell.wait(500);
         const finale = await scene.finale(title => { shell.prompt.textContent = title; say(title); });
         await shell.wait(1200);
         if (!shell.alive) return;

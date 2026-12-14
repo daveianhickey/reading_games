@@ -143,6 +143,13 @@ export const sfx = {
     tick: () => tone(880, 0.1, { type: 'square', volume: 0.12 }),
     roar: () => { tone(110, 0.8, { type: 'sawtooth', volume: 0.2, slideTo: 70 }); noise(0.8, { volume: 0.25, lowpass: 700 }); },
     powerUp: () => [0, 1, 2, 3, 4].forEach(i => tone(300 + i * 150, 0.12, { type: 'square', volume: 0.1, delay: i * 0.06 })),
+    // Big moments in the read-and-write games (scene-kit.js): deeper, longer, more cinematic.
+    thunder: () => { noise(0.08, { volume: 0.5, lowpass: 8000 }); noise(1.6, { volume: 0.55, lowpass: 260, delay: 0.05 }); tone(55, 1.2, { type: 'sine', volume: 0.35, slideTo: 35, delay: 0.05 }); },
+    flame: () => { noise(1.1, { volume: 0.4, lowpass: 1400 }); tone(70, 1.0, { type: 'sawtooth', volume: 0.1, slideTo: 50 }); },
+    bigRoar: () => { tone(95, 1.3, { type: 'sawtooth', volume: 0.22, slideTo: 55 }); tone(142, 1.1, { type: 'sawtooth', volume: 0.12, slideTo: 80, delay: 0.05 }); noise(1.3, { volume: 0.3, lowpass: 600 }); },
+    clank: () => { tone(220, 0.25, { type: 'square', volume: 0.18, slideTo: 140 }); tone(1500, 0.15, { type: 'square', volume: 0.08, delay: 0.02 }); noise(0.12, { volume: 0.35, lowpass: 3500 }); },
+    charge: () => { tone(120, 1.0, { type: 'sawtooth', volume: 0.12, slideTo: 900 }); tone(240, 1.0, { type: 'square', volume: 0.05, slideTo: 1800 }); },
+    laser: () => { tone(1800, 0.35, { type: 'sawtooth', volume: 0.1, slideTo: 300 }); tone(2400, 0.3, { type: 'square', volume: 0.05, slideTo: 500, delay: 0.04 }); },
     // Torch Quest (quest/): chiptune-style effects.
     jump: () => tone(420, 0.12, { type: 'square', volume: 0.07, slideTo: 760 }),
     coin: () => { tone(1320, 0.06, { type: 'square', volume: 0.07 }); tone(1760, 0.1, { type: 'square', volume: 0.07, delay: 0.05 }); },
@@ -422,9 +429,9 @@ function ensureStyles() {
         .y1-theme-cyber { background: linear-gradient(160deg, #0f2027 0%, #203a43 50%, #2c5364 100%); color: #fff; }
         .y1-theme-forge { background: linear-gradient(180deg, #2d1b12 0%, #4a2c1a 60%, #1e120b 100%); color: #fff; }
         .y1-theme-moat { background: linear-gradient(180deg, #74b9ff 0%, #a29bfe 45%, #2d6a4f 100%); color: #fff; }
-        .y1-theme-dragon { background: linear-gradient(180deg, #2d1b4e 0%, #8e2d5c 60%, #e17055 100%); color: #fff; --rw-accent: #d63031; --rw-dark: #8e1b1b; }
-        .y1-theme-norse { background: linear-gradient(180deg, #0c1445 0%, #1e3c72 55%, #3c6382 100%); color: #fff; --rw-accent: #0984e3; --rw-dark: #0652a3; }
-        .y1-theme-lab { background: linear-gradient(160deg, #2d3436 0%, #00897b 60%, #26a69a 100%); color: #fff; --rw-accent: #00897b; --rw-dark: #00574f; }
+        .y1-theme-dragon { background: radial-gradient(ellipse at 50% 0%, #4a1530 0%, #1d0a1c 55%, #0b050d 100%); color: #fff; --rw-accent: #ff7a1a; --rw-dark: #a33b00; --rw-glow: #ffb142; }
+        .y1-theme-norse { background: radial-gradient(ellipse at 50% 0%, #1f3a6e 0%, #0c1636 55%, #050915 100%); color: #fff; --rw-accent: #4fc3f7; --rw-dark: #0d47a1; --rw-glow: #b3ecff; }
+        .y1-theme-lab { background: radial-gradient(ellipse at 50% 0%, #12354a 0%, #0a1824 55%, #04090f 100%); color: #fff; --rw-accent: #00e5ff; --rw-dark: #00838f; --rw-glow: #84ffff; }
         .y1-theme-space::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.7;
             background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 70% 20%, #fff, transparent),
             radial-gradient(1px 1px at 40% 70%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fff, transparent),

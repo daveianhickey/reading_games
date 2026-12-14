@@ -180,8 +180,24 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
   first try, silver after a miss, glow after 2 misses or 9 s idle, every finished word is said
   again (“read it again to check”).
 - **Variable rewards with new themes** (the parent asked for dragons, robots and Norse myths, not
-  all goats and boats): each game has its own journey and 4 random finales, and all 4 first try
+  all goats and boats): each game has its own journey and 4 random endings, and all 4 first try
   guarantees a sticker.
+- **Look: older and more epic** (the parent asked for an aesthetic for the boy he is becoming, with
+  a different animation style for dragons and for the hammers of the gods). Dark, glowing,
+  illustrated scenes instead of emoji characters; a dark glass card where the word to read stays
+  dark-on-light (clearest for a new reader) and the picture and letter buttons stay bright.
+  - Each scene is one SVG drawn by `games/year1/scene-kit.js`, with a **camera** that fits the
+    scene to any screen. Above the card it is a strip; at the finale the card goes, the scene grows
+    to fill the screen and the camera moves in on the action.
+  - **Every word is a hit**: a sound, a shake of the scene, a flash and sparks, then the journey
+    moves on (about 2–3 s, inside the 10–15 s loop).
+  - **The finale** is short and cinematic (about 8–10 s): a build-up, a big moment (hatch, hammer
+    catch, boot-up), then one of 4 random endings.
+  - **Trophy card:** the reward card shows a picture of what he made (his dragon, Mjölnir, his
+    robot) with its name, instead of an emoji. Dragons and robots get a random colour and name
+    (*Emberclaw*, *Frostfang*, *Volt-7*…), so each game ends on something new to collect.
+  - **Safety:** flashes are never more than 3 a second and never full white for long; with
+    reduced motion there is no shaking, flashes are dim and the camera jumps instead of gliding.
 - Which letters make the sound (`soundIndexes`): split digraphs = vowel, one consonant, e (the last
   such in the word: *athl[e]t[e]*); soft c = the first c before e, i or y (*pen[c]il*); y = the last
   y (*bab[y]*); anything else = the first place the letters appear.
@@ -190,24 +206,44 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
 
 #### Game 7 – “Dragon Hatch” (Dragons / Volcano) — `games/year1/dragon-hatch.js`
 - **Content:** magic e words, a-e, e-e, i-e, o-e, u-e (cake, kite, bone, flute…, set `y1a2-magic-e`).
-- **Journey:** a speckled egg in a nest by a lava river cracks a little more with each word, and a
-  gem drops beside it.
-- **Reward:** the egg hatches a dragon of a random colour (red, blue, purple, gold, green), which
-  then breathes fire, flies round the mountain, sneezes sparkles, or finds treasure.
+- **Animation style: FIRE** — organic, glowing, smouldering. A volcanic lair at night with a blood
+  moon, lava cracks and embers that drift up all the time.
+- **Journey:** a black dragon egg sits in a ring of rocks. Each word cracks it open a little more:
+  the crack glows, the light inside grows, the egg jolts, and from the second word it beats like a
+  heart. The light is the colour of the dragon inside (a hint of what is coming).
+- **Finale:** the egg fights to open and bursts into shards; the dragon grows out of the light,
+  unfurls its wings and roars (shock ring, big shake). “You hatched Emberclaw!”
+- **Endings (random):** breathes a cone of fire, flies a loop over the volcano, finds a treasure
+  hoard, or shoots a fireball that bursts in the sky.
+- **Trophy:** the dragon, one of six: Emberclaw (fire), Frostfang (ice), Venomtail (swamp),
+  Stormwing (thunder), Shadowscale (shadow), Goldhorn (treasure).
 
 #### Game 8 – “Bifrost Bridge” (Norse myths) — `games/year1/bifrost-bridge.js`
 - **Content:** wh, ph, ew, oe, au, ey words (whale, phone, stew, toe, sauce, monkey…, set `y1a2-norse`).
-- **Journey:** a Viking crosses the rainbow bridge to Asgard; each word lights the next coloured
-  piece of the bridge and he walks onto it.
-- **Reward:** Thor's hammer thunder, Odin's ravens flying by, Sleipnir the eight-legged horse
-  galloping past, or the northern lights.
+- **Animation style: THUNDER** — sharp, sudden, high contrast. A storm at night over a chasm, snow
+  falling, golden Asgard glowing on the far cliff.
+- **Journey:** Thor (winged helmet, red cape, round shield) crosses the rainbow bridge. Each word
+  calls down a lightning strike on the next rune stone: the rune glows ice-blue, that stretch of
+  the bridge lights up in rainbow colours, and Thor strides on.
+- **Finale:** “Thor calls his hammer!” Mjölnir spins down out of the storm into his raised hand,
+  and lightning strikes it.
+- **Endings (random):** thunder (three lightning strikes from the hammer), Odin's ravens fly in
+  to say hello, the Bifrost beam blasts into the sky, or the northern lights dance over Asgard.
+- **Trophy:** Mjölnir with its glowing runes.
 
 #### Game 9 – “Bot Lab” (Robots) — `games/year1/bot-lab.js`
 - **Content:** soft c, y (as in *baby*) and al words (city, pencil, puppy, teddy, walk, chalk…,
   set `y1a2-soft-c-y-al`).
-- **Journey:** a robot is built on the workbench, one part per word (legs, body, arms, head), in a
-  random paint colour.
-- **Reward:** a robo disco dance, rocket boots, a robot puppy coming to play, or a laser light show.
+- **Animation style: MECH** — hard, precise, mechanical. A dark robotics lab with a blueprint
+  grid, an assembly pad and two screens: a build list (LEGS, BODY, ARMS, HEAD) and a power meter.
+- **Journey:** each word slams the next part down onto the robot (legs, body, arms, head) with a
+  clank and welding sparks; its line on the build list ticks and the power meter rises.
+- **Finale:** boot-up: the chest core spins up, power hits 100%, the visor flickers on.
+  “Volt-7 is online!”
+- **Endings (random):** rocket boots (blasts off and lands), laser eyes zap three drones, a power
+  punch shockwave, or an energy sword slash.
+- **Trophy:** the robot, switched on, in its paint (Crimson, Cobalt, Emerald, Violet, Gold or
+  Graphite) with its code name.
 
 ## Adding a new game
 1. Put it in `games/year1/<name>.js` exporting `init<Name>(container, words, onBack)`.
@@ -217,4 +253,7 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
 
 A new read-and-write game (like Games 7–9) only needs a starter set, the sounds it accepts and a
 scene: call `createReadWriteGame` from `games/year1/read-write.js` and add its `DEFAULTS` to the
-`RW_GAMES` list in `test-year1.js`.
+`RW_GAMES` list in `test-year1.js`. Draw the scene with `createStage` from
+`games/year1/scene-kit.js` (design box 800 × 300; paint the backdrop well past it; animate inner
+groups, not ones with a `transform` attribute), give it its own animation style, and return a
+`trophy()` picture from the finale.

@@ -550,5 +550,36 @@ for (const name of Object.keys(RW_GAMES)) {
     });
 }
 
+for (const name of Object.keys(RW_GAMES)) {
+    await test(`${name}: four words grow the scene into the finale, which ends on a named trophy card`, async () => {
+        // Speed the game's pauses up so the whole game (four words + finale) runs in moments.
+        const realTimeout = global.setTimeout;
+        global.setTimeout = (fn, ms, ...rest) => realTimeout(fn, Math.min(ms || 0, 4), ...rest);
+        try {
+            const c = container();
+            games[name](c, [], () => {});
+            assert.ok(c.querySelector('.rw-scene svg.sk-svg'), 'the scene is an illustrated SVG');
+            // Camera moves run on the real clock, so allow real time for the finale.
+            const deadline = Date.now() + 20000;
+            while (!c.querySelector('.y1-reward') && Date.now() < deadline) {
+                const sign = c.querySelector('.rw-sign');
+                if (sign) [...c.querySelectorAll('.rw-pic')].find(p => p.dataset.word === sign.textContent)?.click();
+                const slot = c.querySelector('.rw-slot:not(.filled)');
+                if (slot) [...c.querySelectorAll('.rw-tile')].find(t => t.textContent === slot.dataset.want && t.style.visibility !== 'hidden')?.click();
+                await sleep(5);
+            }
+            assert.ok(c.querySelector('.rw.finale'), 'the scene grew into the finale');
+            const reward = c.querySelector('.y1-reward');
+            assert.ok(reward, 'the reward card appears');
+            assert.ok(reward.querySelector('.rw-trophy svg'), 'the trophy shows a picture of what he made');
+            assert.ok(reward.querySelector('.rw-trophy-name').textContent.trim().length > 2, 'and its name');
+            assert.strictEqual(reward.querySelector('.y1-reward-sub').textContent, '⭐⭐⭐⭐', 'four first-try stars');
+            reward.querySelector('.y1-home').click();
+        } finally {
+            global.setTimeout = realTimeout;
+        }
+    });
+}
+
 console.log(failures ? `\n${failures} test(s) failed` : '\nAll Year 1 tests passed');
 process.exit(failures ? 1 : 0);
