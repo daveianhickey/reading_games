@@ -23,6 +23,7 @@ const { rollCrate } = await import('./quest/rewards.js');
 const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
 const { createGame, RESPAWN_BACK, STOMP_BOLTS } = await import('./quest/runner.js');
 const { initTorchQuest } = await import('./quest/index.js');
+const { STORY, STORY_NAMES, storyWords, bare } = await import('./quest/story.js');
 const { findItem } = await import('./phonics/curriculum.js');
 const d = await import('./stories/decodable.js');
 
@@ -39,10 +40,11 @@ async function test(name, fn) {
     }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// After the flag: hammer any forge blocks, open the mystery crate, then the results screen.
+// After the flag: hammer any forge blocks, read the Quest Log, open the mystery crate, then the results screen.
 async function throughRewards(el) {
-    for (let guard = 0; guard < 20 && el.querySelector('#tq-hammer, #tq-forged, #tq-crate, #tq-continue'); guard++) {
-        const btn = el.querySelector('#tq-hammer, #tq-forged, #tq-crate, #tq-continue');
+    const SEL = '#tq-hammer, #tq-forged, #tq-read, #tq-crate, #tq-continue';
+    for (let guard = 0; guard < 20 && el.querySelector(SEL); guard++) {
+        const btn = el.querySelector(SEL);
         btn.click();
         await sleep(2);
     }
@@ -880,7 +882,9 @@ await test('screens: power down shows the missed words; the flag saves stars and
     for (let i = 0; i < 8; i++) await answer(true);
     toGate();
     assert.strictEqual(game.mode, 'finish');
-    assert.ok(el.querySelector('#tq-crate'), 'a mystery crate at the flag');
+    assert.ok(el.querySelector('#tq-read'), 'a Quest Log sentence at the flag');
+    el.querySelector('#tq-read').click();
+    assert.ok(el.querySelector('#tq-crate'), 'then a mystery crate');
     await throughRewards(el);
     assert.ok(el.querySelector('.tq-stars').textContent.includes('★★★'));
     const saved = JSON.parse(localStorage.getItem('y1Quest'));
@@ -1176,6 +1180,8 @@ await test('screens: a block that goes up is hammered in the Forge, then the cra
         assert.ok(/is Copper/.test(el.querySelector('h2').textContent));
         el.querySelector('#tq-forged').click();
     }
+    assert.ok(el.querySelector('#tq-read'), 'then the Quest Log');
+    el.querySelector('#tq-read').click();
     assert.ok(el.querySelector('#tq-crate'), 'then the mystery crate');
     const before = JSON.parse(localStorage.getItem('y1Quest')).bolts;
     el.querySelector('#tq-crate').click();
@@ -1197,6 +1203,67 @@ await test('rewards: crates are varied, careful play pays better, and bosses alw
     assert.ok(three.sticker > one.sticker * 1.5, '3 stars: better odds of a sticker');
     for (const t of [one, three]) assert.ok(t.sticker > 0 && t.big > 0 && t.small > 0, 'every kind of prize happens');
     assert.strictEqual(rollCrate({ boss: true }).kind, 'sticker');
+});
+
+// ---------- Quest Log: a sentence to read after every stage (design §13h) ----------
+
+await test('quest log: every stage has a short sentence he can read, using its own words', () => {
+    assert.deepStrictEqual(Object.keys(STORY).sort(), LEVELS.map(l => l.id).sort(), 'one sentence per stage, no extras');
+    for (const l of LEVELS) {
+        const { text, emoji } = STORY[l.id];
+        assert.ok(emoji, `${l.id}: has a picture`);
+        const words = storyWords(text).map(bare);
+        assert.ok(words.length >= 5 && words.length <= 12, `${l.id}: 5–12 words (has ${words.length})`);
+        const bad = words.filter(w => !d.whyReadable(w, STORY_NAMES));
+        assert.deepStrictEqual(bad, [], `${l.id}: words he can't read yet: ${bad.join(', ')}`);
+        const own = new Set(l.items.map(i => i.word.toLowerCase()));
+        const used = words.filter(w => own.has(w) && !['the', 'of', 'to', 'he', 'we', 'so'].includes(w));
+        assert.ok(used.length >= 1, `${l.id}: uses at least one of its own words (beyond the, of…)`);
+    }
+    for (const w of LEVELS.filter(l => l.boss)) assert.ok(STORY[w.id].text.includes(w.name), `${w.id}: the boss sentence names ${w.name}`);
+});
+
+await test('quest log: after the flag, a tappable sentence; read-to-me waits; "I read it" goes on to the crate', async () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    let clock = T0;
+    const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, storyHintMs: 30, autoStart: false, autoJump: true, rng: mulberry32(11), seed: 5, now: () => (clock += 1000) });
+    const { game, run } = quest.startLevel(0);
+    for (let i = 0; i < 8 && game.mode !== 'finish'; i++) {
+        while (game.mode === 'run') game.step(1 / 120);
+        await sleep(3);
+        if (game.mode === 'finish') break;
+        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        await sleep(3);
+    }
+    while (game.mode === 'run') game.step(1 / 120);
+    for (let guard = 0; guard < 10 && el.querySelector('#tq-hammer, #tq-forged'); guard++) el.querySelector('#tq-hammer, #tq-forged').click();
+    assert.ok(el.querySelector('#tq-read'), 'the Quest Log comes before the crate');
+    assert.ok(!el.querySelector('#tq-crate'), 'no crate until he has read it');
+    const words = [...el.querySelectorAll('.tq-story .tq-word')];
+    assert.deepStrictEqual(words.map(b => b.textContent), storyWords(STORY['1-1'].text), 'the sentence, one button per word');
+    assert.ok(words.every(b => b.dataset.word === bare(b.dataset.word)), 'each word says itself without punctuation');
+    assert.ok(el.querySelector('#tq-readme').hidden, 'read-to-me waits so he tries first');
+    await sleep(50);
+    assert.ok(!el.querySelector('#tq-readme').hidden, 'then read-to-me appears');
+    el.querySelector('#tq-readme').click();
+    assert.ok(el.querySelector('#tq-read'), 'hearing it does not skip the screen');
+    el.querySelector('#tq-read').click();
+    assert.ok(el.querySelector('#tq-crate'), 'then the mystery crate');
+    await throughRewards(el);
+    // The map's Story so far lists what he has read, in order.
+    el.querySelector('#tq-map').click();
+    el.querySelector('#tq-log').click();
+    const lines = [...el.querySelectorAll('.tq-log li')];
+    assert.strictEqual(lines.length, 1);
+    assert.ok(lines[0].textContent.includes(STORY['1-1'].text));
+    el.querySelector('#tq-map').click();
+    assert.ok(el.querySelector('.tq-map'));
+});
+
+await test('quest log: no Story so far button before any stage is finished', () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    initTorchQuest(el, [], () => {}, { autoStart: false });
+    assert.ok(!el.querySelector('#tq-log'));
 });
 
 // ---------- Boss-door goals (map checklist, labelled block rows, 🎯 words in a level) ----------

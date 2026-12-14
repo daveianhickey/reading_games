@@ -42,7 +42,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
   Story rules, cast, art direction, reader UX, technical plan and open questions.
 
 - `docs/torch-quest-design.md`: design for **Torch Quest** (read before changing it): a
-  side-scrolling platform adventure with hearts, a world map and per-word mastery. It
+  side-scrolling platform adventure with hearts, a world map and per-word mastery, and a
+  Quest Log sentence to read after every stage (§13h). It
   deliberately replaces the zero-failure rule so that guessing cannot win. §8 has the
   level-by-level plan and the world-by-world skill ladder; §8c is World 6 (Dragon Peak, Autumn 2
   sounds, springs / chasms / drones, three-phase boss); §11 lists what is built (six worlds and
@@ -103,7 +104,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `quest/run.js` | Pure logic: one attempt at a level: hearts, one answer per gate, mid-level flag, stars, overheat guard, Turbo (3 right in a row), ramp (5 in a row). |
 | `quest/rewards.js` | Mystery crate roll at the flag (bolts, big bolts, sticker; bosses always a sticker). |
 | `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`); World 6 adds three: `springs` to a sky path of `platforms`, lava `chasms` with a bobbing stone, stompable `drones`. Scorch (World 6 boss) is a dragon sprite with 3 phases (`bossPhase`). |
-| `quest/index.js` | `initTorchQuest(container, words, onBack)`: world map, level, plates, Turbo meter, boss fuse, power-down, flag, Forge, mystery crate and Training Bay screens. |
+| `quest/story.js` | `STORY`: the Quest Log, one decodable sentence per stage (keyed by level id) that tells the quest and leads up to each boss; `STORY_NAMES`. Shown after the Forge, before the crate (design §13h). |
+| `quest/index.js` | `initTorchQuest(container, words, onBack)`: world map, level, plates, Turbo meter, boss fuse, power-down, flag, Forge, Quest Log sentence, mystery crate, Story so far and Training Bay screens. |
 | `test-quest.js` | Rules, a guessing bot (must almost never finish a level) and screen tests (part of `npm test`). |
 
 **Two kinds of words in Torch Quest (keep them apart):**
@@ -132,7 +134,7 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
   `test-quest.js` must stay green.
 
 To add a level: add it to a world in `WORLDS` in `quest/content.js` (2–4 focus words and one or
-two focus GPCs with decodable words; a new school sound must first be listed in `stories/decodable.js`,
+two focus GPCs with decodable words, plus its Quest Log sentence in `quest/story.js`; a new school sound must first be listed in `stories/decodable.js`,
 like `AUTUMN2_QUEST_GPC_IDS`) and run `npm test`, which checks every word, coverage of
 the focus list and the guessing odds. Never renumber a level id: they are saved progress.
 `QUICK=1 node test-quest.js` skips the slow guessing simulation while editing.
