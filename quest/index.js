@@ -9,6 +9,7 @@ import { unlikeWords } from './gates.js';
 import { createRun, createTapGuard, MAX_HEARTS, CHECKPOINT_AFTER, TURBO_STREAK, RAMP_STREAK } from './run.js';
 import { buildCourse } from './level.js';
 import { createGame, VIEW } from './runner.js';
+import { STORY, storyWords, bare } from './story.js';
 
 // Say a word, slower when it has a near-sound partner (tool / tall) so the vowel is clearer.
 const sayWord = w => say(w, { rate: speechRate(w) });
@@ -47,20 +48,30 @@ const CSS = `
 .tq-plate.right, .tq-plate.reveal { background: #7CFC8A; transform: scale(1.08); }
 .tq-plate.wrong { background: #ff8a80; transform: translateY(40%) rotate(8deg); opacity: .35; }
 .tq-msg { font-size: 4.5cqw; font-weight: 800; min-height: 6cqw; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
-.tq-overlay { position: absolute; inset: 0; background: rgba(13,16,28,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; padding: 3cqw; text-align: center; overflow: auto; }
+.tq-overlay { position: absolute; inset: 0; background: rgba(13,16,28,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 2cqw; padding: 3cqw; text-align: center; overflow: auto; }
 .tq-overlay h2 { font-size: 6cqw; margin: 0; color: #ffd23f; }
 .tq-overlay p { font-size: 3cqw; margin: 0; font-weight: 600; }
 .tq-stars { font-size: 9cqw; letter-spacing: 1cqw; }
 .tq-row { display: flex; gap: 2cqw; flex-wrap: wrap; justify-content: center; }
 .tq-btn { min-height: max(56px, 9cqw); padding: 0 4cqw; border-radius: 2cqw; border: .5cqw solid #1d2433; background: #ffd23f; color: #1d2433; font: 800 3.6cqw 'Outfit', sans-serif; cursor: pointer; box-shadow: 0 .9cqw 0 #b8860b; }
 .tq-btn.alt { background: #aab3c5; box-shadow: 0 .9cqw 0 #59627a; }
+.tq-story { max-width: 90cqw; gap: 1.2cqw 1.4cqw; align-items: center; }
+.tq-story .tq-word { min-height: max(48px, 6.6cqw); font-size: 4.6cqw; padding: 0 1.8cqw; }
+.tq-story-emoji { font-size: 6cqw; line-height: 1; }
+.tq-story + p { font-size: 2.6cqw; }
+.tq-log { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.tq-log li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 14px; }
+.tq-log .tq-say { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 0; background: #ffd23f; font-size: 24px; cursor: pointer; }
+.tq-log p { margin: 0; font: 700 22px 'Andika', 'Outfit', sans-serif; text-align: left; }
+.tq-log small { display: block; font: 600 14px 'Outfit', sans-serif; opacity: .7; }
 .tq-word { min-height: max(56px, 8cqw); padding: 0 3cqw; border-radius: 1.5cqw; border: .5cqw solid #1d2433; background: #f4f1e8; color: #1d2433; font: 700 5cqw 'Andika', 'Outfit', sans-serif; cursor: pointer; }
 .tq-map { width: min(100vw, 900px); padding: 16px; margin: auto; }
 .tq-map h1 { font-size: clamp(28px, 6vw, 48px); margin: 0; color: #ffd23f; text-shadow: 0 4px 0 #9c1f1a; }
 .tq-map h2 { font-size: clamp(18px, 3.5vw, 26px); margin: 4px 0 16px; color: #aab3c5; }
 .tq-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .tq-top .tq-btn, .tq-map .tq-btn { font-size: 18px; min-height: 56px; padding: 0 20px; border-width: 3px; border-radius: 12px; box-shadow: 0 5px 0 #59627a; }
-.tq-tally { margin-left: auto; font-size: 22px; font-weight: 800; }
+.tq-tally { margin-left: auto; font-size: 22px; font-weight: 800; white-space: nowrap; }
+.tq-top .tq-btn { white-space: nowrap; padding: 0 14px; }
 .tq-levels { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
 .tq-level { width: 150px; min-height: 130px; border-radius: 14px; border: 4px solid #1d2433; background: #e8402f; color: #fff; font: 800 22px 'Outfit', sans-serif; cursor: pointer; box-shadow: 0 6px 0 #9c1f1a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .tq-level[disabled] { background: #59627a; box-shadow: 0 6px 0 #2a2d48; cursor: default; }
@@ -161,6 +172,9 @@ const CSS = `
   .tq-compare { font-size: 8cqw; }
   .tq-fuse { top: calc(56.25cqw + 1cqw); left: 12%; right: 12%; height: 2.2cqw; }
   .tq-overlay { position: fixed; }
+  .tq-story .tq-word { font-size: 7.5cqw; min-height: 12cqw; padding: 0 2.5cqw; }
+  .tq-story-emoji { font-size: 10cqw; }
+  .tq-story + p { font-size: 4.2cqw; }
 }
 @media (prefers-reduced-motion: reduce) { .tq-plate, .tq-hearts span { transition: none; } }
 `;
@@ -289,6 +303,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             <div class="tq-root"><div class="tq-map">
                 <div class="tq-top">
                     <button class="tq-btn alt" id="tq-back">← Back</button>
+                    ${storySoFar().length ? '<button class="tq-btn alt" id="tq-log" aria-label="Story so far">📜 Story</button>' : ''}
                     <span class="tq-tally" aria-label="${totalStars(state)} stars, ${state.bolts || 0} bolts">⭐ ${totalStars(state)} &nbsp; 🔩 ${state.bolts || 0}</span>
                 </div>
                 <h1>Torch Quest</h1>
@@ -304,11 +319,33 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 <p class="tq-note tq-turn">↻ Turn the phone sideways for a bigger game.</p>
             </div></div>`;
         container.querySelector('#tq-back').addEventListener('click', leave);
+        container.querySelector('#tq-log')?.addEventListener('click', showStoryLog);
         container.querySelectorAll('.tq-level:not([disabled])').forEach(b =>
             b.addEventListener('click', () => showIntro(Number(b.dataset.level))));
         // Start at the newest open world.
         const newest = container.querySelector(`[data-world="${openWorlds.at(-1)}"]`);
         if (openWorlds.length > 1) newest?.scrollIntoView?.({ block: 'start' });
+    }
+
+    // ---------- Story so far: every Quest Log sentence he has unlocked, in quest order ----------
+
+    function storySoFar() {
+        return LEVELS.filter(l => STORY[l.id] && state.levels[l.id]?.stars);
+    }
+
+    function showStoryLog() {
+        stopLevel();
+        container.innerHTML = `
+            <div class="tq-root"><div class="tq-map" style="margin-top: 0">
+                <div class="tq-top"><button class="tq-btn alt" id="tq-map">← Map</button></div>
+                <h1>📜 Story so far</h1>
+                <ul class="tq-log">${storySoFar().map(l => `
+                    <li><button class="tq-say" data-id="${l.id}" aria-label="Read it to me">🔊</button>
+                        <p><small>${l.boss ? `Boss · ${l.name}` : `World ${l.worldIndex + 1} · ${l.name}`}</small>${STORY[l.id].emoji} ${STORY[l.id].text}</p></li>`).join('')}
+                </ul>
+            </div></div>`;
+        container.querySelector('#tq-map').addEventListener('click', showMap);
+        container.querySelectorAll('.tq-say').forEach(b => b.addEventListener('click', () => say(STORY[b.dataset.id].text)));
     }
 
     // ---------- Level intro: meet the new words (teaching happens outside the test) ----------
@@ -627,9 +664,36 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             finishLevel(state, level.id, run.stars, game.bolts);
             saveState(state);
             sfx.fanfare();
-            // Flag → the Forge (any block that went up) → mystery crate → results.
+            // Flag → the Forge (any block that went up) → Quest Log sentence → mystery crate → results.
             const promoted = run.promoted.filter((p, i, all) => all.findIndex(q => q.word === p.word) === i);
-            showForge(promoted, () => showCrate(showResults));
+            showForge(promoted, () => showStory(() => showCrate(showResults)));
+        }
+
+        // Quest Log (design §13h): one sentence of the story to read before the crate. Each word
+        // can be tapped to hear it; "Read it to me" only appears after a pause, so he tries first.
+        // Nothing is scored and nothing is lost: "I read it!" always goes on.
+        function showStory(done) {
+            const story = STORY[level.id];
+            if (!story) return done();
+            overlay.hidden = false;
+            overlay.innerHTML = `
+                <h2>📜 Quest Log</h2>
+                <div class="tq-row tq-story" role="group" aria-label="Read the sentence"><span class="tq-story-emoji" aria-hidden="true">${story.emoji}</span>${storyWords(story.text).map(w =>
+                    `<button class="tq-word" data-word="${bare(w)}">${w.replace(/"/g, '&quot;')}</button>`).join('')}</div>
+                <p>Can you read it? Tap a word for help.</p>
+                <div class="tq-row">
+                    <button class="tq-btn alt" id="tq-readme" hidden>🔊 Read it to me</button>
+                    <button class="tq-btn" id="tq-read">I read it! ⭐</button>
+                </div>`;
+            overlay.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => sayWord(b.dataset.word)));
+            const readMe = overlay.querySelector('#tq-readme');
+            later(() => { readMe.hidden = false; }, opts.storyHintMs ?? 5000);
+            readMe.addEventListener('click', () => say(story.text));
+            overlay.querySelector('#tq-read').addEventListener('click', () => {
+                sfx.powerUp();
+                say(story.text);
+                done();
+            }, { once: true });
         }
 
         // The Forge: he hammers each new block into its metal (design §13b).

@@ -475,7 +475,9 @@ that looks too plain, generate sprite sheets the way the story backgrounds were 
 3. **Keeping him keen (§13f):** Turbo car, ramp, the Forge and mystery crates.
 4. **World 6, Dragon Peak (built, §8c):** three Autumn 2 sounds (a-e, i-e, o-e), springs and a sky
    path, lava chasms with a bobbing stone, stompable drones, and Scorch, the first boss with phases.
-5. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
+5. **Quest Log sentences (built, §13h):** one sentence of the story to read after every stage,
+   and a *Story so far* page on the map.
+6. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
    fails, Torch's Workshop (bolts are collected but cannot be spent yet), music, the grown-up's
    progress page.
 
@@ -613,7 +615,7 @@ Prices are tuned so a good level buys one small thing.
   - It comes out in its new metal with a glow, and the word is said aloud.
   - Gold gets bigger sparks, the slam sound and a fanfare.
 - **Mystery crate (13b), built.**
-  - After the forge, a wobbling crate: tap to open. Usually 5 or 10 bolts, sometimes a 25-bolt pile, sometimes a sticker from the hub's sticker collection.
+  - After the forge and the Quest Log sentence (§13h), a wobbling crate: tap to open. Usually 5 or 10 bolts, sometimes a 25-bolt pile, sometimes a sticker from the hub's sticker collection.
   - A 3-star level doubles the sticker chance (30% instead of 15%); a boss always gives a sticker, or 30 bolts if he owns them all.
   - Code: `quest/rewards.js`.
 - **Course elements and boss phases (13c.3, 13c.6), built for World 6 only (§8c):** springs (to a
@@ -623,7 +625,7 @@ Prices are tuned so a good level buys one small thing.
   rails, oil slicks, the secret Turbo door, rescue a friend, bolt rain (13c.2–5), phases for the
   first five bosses, the Workshop and shop (13d, 13e).
 
-### 13g. Suggested build order
+### 13g. Suggested build order (written before 13f was built)
 
 1. **First (biggest effect for the effort):**
    - Turbo transform for a 3-in-a-row reading streak (13c.1).
@@ -647,3 +649,33 @@ Tests to add with each step:
 - A hinted answer never ticks a block.
 - No new course element can cost a heart.
 - Every course is still finishable without jumping well.
+
+### 13h. Quest Log: a sentence to read after every stage (built)
+
+The gates train single words. The Quest Log moves him on to **reading a whole sentence**, with no
+test and no pressure, so his confidence with sentences grows alongside his word blocks.
+
+- **When:** at the flag of every level and boss, after the Forge and **before the mystery crate**,
+  so the crate is earned by reading. The flow is flag → Forge → Quest Log → crate → results.
+- **The screen:** “📜 Quest Log”, a picture, and the sentence in big Andika letters, one button
+  per word. Tapping a word says it (the same help as the level card). A **🔊 Read it to me**
+  button only appears after 5 seconds, so he tries first. **I read it! ⭐** says the whole sentence
+  back as a reward and goes on. Nothing is scored, timed or lost; replaying a level shows it again,
+  which is fine (re-reading is good practice).
+- **The story:** the 36 sentences tell the quest in order. Each world's levels lead up to its boss
+  (Grabber on top of the junk, Drizzle on the roof, Shade hiding in the dark…), and each boss
+  sentence says how Torch won. World 6 ends with Scorch: *“You win!” Torch is the Dragon Peak
+  champ!*
+- **Story so far:** once a stage has a star, its sentence is listed on a *📜 Story so far* page
+  from the map, in quest order, each with a 🔊 button, for re-reading the whole adventure.
+- **Rules for a sentence** (checked by `test-quest.js`):
+  - every word is readable: a curriculum tricky word, a decodable word (`whyReadable` in
+    `stories/decodable.js`) or a name in `STORY_NAMES` (Torch, Clunk, Hook and the bosses);
+  - 5–12 words, one or two short sentences;
+  - it uses at least one of that stage's own words beyond *the, of, to…* (a boss: its world's
+    words), so he meets the words he has just practised again, in context;
+  - a boss sentence names the boss.
+- **Code:** `quest/story.js` (`STORY` keyed by level id, `STORY_NAMES`), `showStory` and
+  `showStoryLog` in `quest/index.js`. A new level needs a sentence there, or the tests fail.
+- **Ideas for later:** highlight each word as it is read aloud; a small picture of each scene;
+  a second sentence once a world's words are all Silver.
