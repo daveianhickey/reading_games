@@ -29,11 +29,17 @@ const IRREGULAR = new Set([
 ]);
 
 // Curriculum word items (tricky words, spelling words, 'oa' words…): allowed as whole words.
+// Picture words that practise a sound (`sound` field, e.g. cake for a-e) are not tricky: they
+// must pass the decoding check like any other word.
 export const CURRICULUM_WORDS = new Set(
-    allItems().filter(i => i.kind === 'word').map(i => i.word.toLowerCase())
+    allItems().filter(i => i.kind === 'word' && !i.sound).map(i => i.word.toLowerCase())
 );
 
 // The school weak-spots lists. Item ids from phonics/curriculum.js.
+// Autumn 2 sounds (docs/curriculum/year1-autumn-term-2.md). Torch Quest World 6 practises
+// three of them (AUTUMN2_QUEST_GPC_IDS); they are school targets like the focus list.
+export const AUTUMN2_GPC_IDS = ['wh', 'ph', 'ew', 'oe', 'au', 'ey', 'a-e', 'e-e', 'i-e', 'o-e', 'u-e', 'c', 'y-baby', 'al'];
+export const AUTUMN2_QUEST_GPC_IDS = ['a-e', 'i-e', 'o-e'];
 export const FOCUS_GPC_IDS = ['ch', 'th', 'nk', 'ai', 'igh', 'oo-spoon', 'ar', 'ur', 'oo-book', 'or', 'oi', 'ear', 'air', 'ure', 'er'];
 export const FOCUS_WORDS = [
     'the', 'put', 'of', 'to', 'go', 'into', 'pull', 'his', 'he', 'buses', 'we', 'me', 'be', 'push',
@@ -127,6 +133,11 @@ const OO_BOOK = new Set(['hook', 'hooks', 'look', 'looked', 'looks', 'good', 'to
 export function findGpc(word, gpcId) {
     const w = word.toLowerCase();
     const g = graphemeOf(gpcId);
+    // Split digraphs (a-e): the vowel, one consonant, then e (g[ame], sm[oke]). Covers all three letters.
+    if (/^[aeiou]-e$/.test(g)) {
+        const m = new RegExp(`${g[0]}[^aeiou]e`).exec(w);
+        return m ? [m.index, m.index + 3] : null;
+    }
     if (gpcId === 'oo-book' && !OO_BOOK.has(w)) return null;
     if (gpcId === 'oo-spoon' && OO_BOOK.has(w)) return null;
     let from = 0;

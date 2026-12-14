@@ -35,7 +35,7 @@ export const WORD_BANK = [
     'filler', 'finger',
     // g
     'gap', 'gas', 'get', 'got', 'gum', 'gun', 'gasp', 'gift', 'glad', 'goal', 'goat', 'golf', 'grab',
-    'grin', 'gull', 'gulp',
+    'grin', 'gull', 'gulp', 'grape', 'grand', 'green', 'grill', 'grunt', 'glide',
     // h
     'ham', 'hat', 'hen', 'hip', 'hit', 'hop', 'hot', 'hug', 'hum', 'hut', 'hand', 'help', 'hike',
     'hill', 'hint', 'hole', 'home', 'hoot', 'hope', 'hose', 'hunt', 'hush', 'hands', 'harsh', 'hills',
@@ -44,6 +44,8 @@ export const WORD_BANK = [
     'if', 'in', 'is', 'it', 'imps', 'inch', 'inks', 'itch',
     // j
     'jam', 'jar', 'jet', 'jog', 'jug', 'jail', 'jams', 'jump', 'junk',
+    // k (World 6: partners for kite)
+    'kid', 'kit', 'keep', 'kick', 'kids', 'king', 'kiss', 'kits', 'kept',
     // l
     'lap', 'leg', 'let', 'lid', 'lip', 'lit', 'log', 'lot', 'lake', 'lamp', 'lane', 'lend', 'lick',
     'lift', 'lime', 'line', 'lock', 'long', 'loop', 'lost', 'lots', 'luck', 'lump', 'lands', 'latch',
@@ -95,5 +97,9 @@ export const WORD_BANK = [
     'warn', 'stir', 'pick', 'pack', 'pork', 'wide', 'wipe', 'wave', 'self', 'oat', 'grid',
     'weed', 'wand', 'side', 'safe', 'save', 'steam', 'teach', 'trash', 'sheep', 'sleep', 'strap', 'cork',
     'tribe', 'trade', 'corn', 'peer', 'sell', 'seal', 'poker', 'upper', 'usher', 'ark', 'strand',
-    'hedge', 'hinge', 'mince'
+    'hedge', 'hinge', 'mince',
+    // World 6 (magic e): words that also end in e, so a split-digraph target is not the only one.
+    'gave', 'glue', 'kale', 'bake', 'bite', 'plate', 'prune', 'paste', 'take', 'tile', 'tide', 'fine',
+    'fake', 'fade', 'nine', 'name', 'nose', 'rake', 'rule', 'rice', 'flute', 'frame', 'flake', 'bride',
+    'blame', 'date', 'dune', 'grade'
 ];

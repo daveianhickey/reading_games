@@ -4,6 +4,12 @@ Source: school phonics brief & curriculum specifications for Year 1, Autumn Term
 The runtime copy of this content lives in `phonics/curriculum.js`
 (term id `y1-autumn-1`). Keep the two in sync — see “Adding a new term” in `CLAUDE.md`.
 
+> **Autumn 2 update.** Twelve of these sounds are listed again on the Autumn 2 sheet
+> (`year1-autumn-term-2.md`). They are the same items in the app, and five catchphrases now use
+> the newer Autumn 2 wording: *whip with the whisk*, *photo on the phone*, *the athlete competes*,
+> *note in the envelope*, *cycle through the city*. The tables below keep the Autumn 1 wording as
+> the school gave it.
+
 ## Document 1: Phonics Homework – Autumn Term 1
 
 ### Revised Sounds (Phase 5 GPCs) — set id `y1a1-revised`

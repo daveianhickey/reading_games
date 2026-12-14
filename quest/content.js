@@ -90,6 +90,23 @@ export const WORLDS = [
             level('5-5', 7, [], { er: ['corner', 'power', 'tower'], ure: ['cure', 'pure'] })
         ],
         boss: { name: 'Darkstorm', gates: 12, seconds: 9, needStars: 10, needBlocks: { tier: 3, count: 4 } }
+    },
+    {
+        // World 6 (Autumn 2 list): the magic e sounds a-e, i-e, o-e. The most intricate world: three new
+        // things on the course at once (springs to a sky path, lava chasms with a bobbing stone,
+        // stompable drones) and a boss with three phases. Design §8c.
+        id: 'w6', name: 'Dragon Peak', emoji: '🌋', theme: 'peak',
+        plates: 4, minTier: 1, checkpoint: false,
+        intro: 'New on Dragon Peak: 🟦 spring pads to a sky path, 🪨 floating stones over lava, and 🛸 drones you can stomp for bolts!',
+        obstacles: { gapW: [36, 46], tall: 0.35, crates: 0.5, combos: 0.35, ledges: 0.3, springs: 0.18, chasms: 0.16, drones: 0.45 },
+        levels: [
+            level('6-1', 0, [], { 'a-e': ['game', 'gate', 'cave', 'snake', 'plane'] }),
+            level('6-2', 1, [], { 'i-e': ['kite', 'bike', 'time', 'slide', 'smile', 'five'] }),
+            level('6-3', 3, [], { 'o-e': ['bone', 'rope', 'note', 'stone', 'joke', 'smoke'] }),
+            level('6-4', 5, [], { 'a-e': ['flame', 'skate', 'shake'], 'i-e': ['ride', 'hide', 'prize'] }),
+            level('6-5', 7, [], { 'a-e': ['brave', 'tape'], 'i-e': ['shine', 'dive'], 'o-e': ['broke', 'spoke', 'globe'] })
+        ],
+        boss: { name: 'Scorch', look: 'dragon', drops: 'fireballs', phases: 3, gates: 12, seconds: 9, needStars: 10, needBlocks: { tier: 3, count: 5 } }
     }
 ];
 
@@ -122,7 +139,9 @@ export const HOMOPHONES = [
     ['we', 'wee'], ['so', 'sew'], ['oh', 'owe'], ['hear', 'here'], ['for', 'four'], ['right', 'write'],
     ['tail', 'tale'], ['night', 'knight'], ['pair', 'pear'], ['fair', 'fare'], ['hair', 'hare'],
     ['sight', 'site'], ['would', 'wood'], ['your', 'yore'], ['dear', 'deer'], ['main', 'mane'],
-    ['rain', 'rein'], ['wait', 'weight'], ['might', 'mite'], ['made', 'maid'], ['road', 'rode']
+    ['rain', 'rein'], ['wait', 'weight'], ['might', 'mite'], ['made', 'maid'], ['road', 'rode'],
+    // World 6
+    ['plane', 'plain'], ['time', 'thyme'], ['gate', 'gait'], ['rose', 'rows'], ['nose', 'knows'], ['prize', 'pries'], ['hide', 'hied']
 ];
 // Words that only differ by a close vowel (oo vs u / a / o / oa), which the browser voice
 // blurs: "tool" and "tall", "pool" and "pull" sound alike (parent's report). A hear-it gate

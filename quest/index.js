@@ -115,6 +115,8 @@ const CSS = `
 .tq-w-scrap { background: linear-gradient(120deg, #2b3a67, #8d4a2a); } .tq-w-rain { background: linear-gradient(120deg, #3d4650, #5f7d95); }
 .tq-w-park { background: linear-gradient(120deg, #0b1026, #1f3a24); } .tq-w-port { background: linear-gradient(120deg, #1f6f8b, #52524f); }
 .tq-w-storm { background: linear-gradient(120deg, #1a0f2e, #5d318a); }
+.tq-w-peak { background: linear-gradient(120deg, #3b1a4f, #c0632f); }
+.tq-new { background: rgba(79,209,255,.15); border: 3px solid #4fd1ff; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 16px; font-weight: 700; }
 .tq-learn { font: 700 14cqw 'Andika', 'Outfit', sans-serif; color: #fff; }
 .tq-plate.hint { box-shadow: 0 0 0 1cqw #ffd23f, 0 1.2cqw 0 #8d8a80; }
 .tq-turbo { position: relative; display: flex; align-items: center; gap: .4cqw; font-size: 3cqw; }
@@ -264,6 +266,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
         const stages = LEVELS.map((l, i) => ({ l, i })).filter(({ l }) => l.worldIndex === wi);
         return `<section class="tq-world tq-w-${world.theme}" data-world="${wi}">
             <h2>${world.emoji} World ${wi + 1} · ${world.name} <small>⭐ ${worldStars(state, wi)}</small></h2>
+            ${world.intro ? `<p class="tq-new">${world.intro}</p>` : ''}
             <div class="tq-levels">
                 ${stages.map(({ l, i }, k) => {
                     const open = isLevelUnlocked(i, state);
@@ -329,7 +332,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
         container.innerHTML = `
             <div class="tq-root"><div class="tq-stage"><div class="tq-overlay">
                 <h2>${level.boss ? `👾 Boss: ${level.name}` : `World ${level.worldIndex + 1} · ${level.name}`}</h2>
-                <p>${level.boss ? `${level.name} drops scrap balls. Pick the right word to zap each one back! Be quick: the fuse is burning.` : 'Words on this run. Tap one to hear it.'}</p>
+                <p>${level.boss ? `${level.name} drops ${level.world.boss.drops || 'scrap balls'}. Pick the right word to zap each one back! Be quick: the fuse is burning.${level.world.boss.phases > 1 ? ` ${level.name} changes colour and gets faster as it loses power.` : ''}` : 'Words on this run. Tap one to hear it.'}</p>
                 <div class="tq-row">${level.items.map(i => `<button class="tq-word" data-word="${i.word}">${i.word}</button>`).join('')}</div>
                 ${goalPanel(level)}
                 <div class="tq-row"><button class="tq-btn alt" id="tq-map">Map</button><button class="tq-btn" id="tq-go">Go! ▶</button></div>
@@ -443,13 +446,15 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             autoJump: !!opts.autoJump,
             theme: level.world.theme,
             flips: !reducedMotion(),
-            boss: level.boss ? { hp: run.total } : null,
+            boss: level.boss ? { hp: run.total, look: level.world.boss.look, phases: level.world.boss.phases } : null,
             hooks: {
                 onJump: () => sfx.jump(),
                 onBolt: () => { sfx.coin(); hud(); },
                 onBump: () => { sfx.boing(); hud(); },
                 onLaunch: () => { sfx.whoosh(); sfx.powerUp(); },
                 onLand: () => { sfx.slam(); sfx.fanfare(); },
+                onSpring: () => { sfx.jump(); sfx.whoosh(); },
+                onStomp: () => { sfx.zap(); sfx.coin(); hud(); },
                 onGate: showGate,
                 onFinish: showFinish
             }
@@ -512,19 +517,22 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
 
         // Boss gates only: a fuse that burns down once the plates unlock. Gentle, but real.
         let fuseTimer = null;
+        // Later boss phases (Scorch) burn the fuse a little faster: 9 s, then about 8.5 s and 7.9 s.
+        const fuseMs = () => Math.round(bossMs * (1 - 0.06 * ((game?.bossPhase || 1) - 1)));
         function startFuse() {
             if (!bossMs) return;
+            const ms = fuseMs();
             const fuse = $('.tq-fuse');
             fuse.hidden = false;
             const bar = fuse.querySelector('span');
             bar.style.transition = 'none';
             bar.style.transform = 'scaleX(1)';
             void bar.offsetWidth;
-            bar.style.transition = `transform ${bossMs}ms linear`;
+            bar.style.transition = `transform ${ms}ms linear`;
             bar.style.transform = 'scaleX(0)';
             const myGate = run.gateIndex;
             fuseTimer = myGate;
-            later(() => { if (fuseTimer === myGate && !answered) choose(-1); }, bossMs);
+            later(() => { if (fuseTimer === myGate && !answered) choose(-1); }, ms);
         }
 
         function choose(index) {
@@ -542,9 +550,12 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             if (res.correct) {
                 plates[index].classList.add('right');
                 sfx.lock();
+                const phaseBefore = game.bossPhase;
                 if (level.boss) { game.hitBoss(); sfx.zap(); }
+                const newPhase = level.boss && game.bossHp > 0 && game.bossPhase > phaseBefore ? game.bossPhase : 0;
+                if (newPhase) sfx.roar();
                 const goalMsg = goalMessage(answeredGate, res);
-                $('.tq-msg').textContent = goalMsg?.big ? goalMsg.text : res.ramp && run.turbo ? '🚀 5 in a row! RAMP!' : res.turboOn ? '⚡ TURBO! Torch transforms!' : res.healed ? '❤️ Heart repaired!' : goalMsg ? goalMsg.text : res.promoted ? `New block: ${res.word} is ${TIERS[res.tier]}!` : '';
+                $('.tq-msg').textContent = newPhase ? `🔥 ${level.name} changes colour! Phase ${newPhase}: faster!` : goalMsg?.big ? goalMsg.text : res.ramp && run.turbo ? '🚀 5 in a row! RAMP!' : res.turboOn ? '⚡ TURBO! Torch transforms!' : res.healed ? '❤️ Heart repaired!' : goalMsg ? goalMsg.text : res.promoted ? `New block: ${res.word} is ${TIERS[res.tier]}!` : '';
                 if (goalMsg?.big) sfx.fanfare();
                 else if (res.healed || res.promoted || res.turboOn) sfx.powerUp();
                 if (res.turboOn) { game.setTurbo(true); sfx.roar(); }
@@ -710,7 +721,7 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             overlay.innerHTML = `
                 <h2>${level.boss ? `${level.name} flew off, covered in oil!` : 'You made it!'}</h2>
                 ${level.boss && levelIndex + 1 < LEVELS.length ? `<p>🗺️ World ${level.worldIndex + 2} · ${LEVELS[levelIndex + 1].world.name} is open!</p>` : ''}
-                ${level.boss && levelIndex + 1 >= LEVELS.length ? '<p>🏆 Darkstorm is beaten. You finished Torch Quest!</p>' : ''}
+                ${level.boss && levelIndex + 1 >= LEVELS.length ? `<p>🏆 ${level.name} is beaten. You finished Torch Quest!</p>` : ''}
                 ${door ? doorHTML(door, level.worldIndex) : ''}
                 <div class="tq-stars" aria-label="${run.stars} stars">${starText(run.stars)}</div>
                 <p>🔩 ${game.bolts} bolts${run.usedCheckpoint ? ' · No flag restart next time for more stars!' : run.stars < 3 ? ' · Keep all 3 hearts for 3 stars!' : ''}</p>
