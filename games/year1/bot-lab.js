@@ -151,7 +151,7 @@ const STYLE = `
 
 export function initBotLab(container, words, onBack) {
     return createReadWriteGame(container, words, onBack, {
-        key: 'lab', theme: 'lab', title: 'Bot Lab', sounds: SOUNDS, defaults: DEFAULTS,
+        key: 'lab', theme: 'lab', title: 'Bot Lab', sounds: SOUNDS, defaults: DEFAULTS, finalePrompt: 'Robot complete!',
         again: () => initBotLab(container, words, onBack),
         scene(el, shell) {
             const paint = pick(PAINTS);

@@ -162,7 +162,7 @@ const RAVEN = 'M0 0 C-8 -4 -14 -14 -24 -16 C-16 -8 -12 -2 -10 2 L-20 6 L-8 6 C-4
 
 export function initBifrostBridge(container, words, onBack) {
     return createReadWriteGame(container, words, onBack, {
-        key: 'norse', theme: 'norse', title: 'Bifrost Bridge', sounds: SOUNDS, defaults: DEFAULTS,
+        key: 'norse', theme: 'norse', title: 'Bifrost Bridge', sounds: SOUNDS, defaults: DEFAULTS, finalePrompt: 'The bridge is lit!',
         again: () => initBifrostBridge(container, words, onBack),
         scene(el, shell) {
             const art = world();

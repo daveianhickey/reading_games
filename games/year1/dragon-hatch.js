@@ -160,6 +160,7 @@ export function initDragonHatch(container, words, onBack) {
     return createReadWriteGame(container, words, onBack, {
         key: 'dragon', theme: 'dragon', title: 'Dragon Hatch', sounds: SOUNDS, defaults: DEFAULTS,
         readPrompt: 'Read it 👀 Find the picture', writePrompt: 'Write it ✏️ The magic e is ready',
+        finalePrompt: 'The egg is hatching!',
         again: () => initDragonHatch(container, words, onBack),
         scene(el, shell) {
             const d = pick(DRAGONS);

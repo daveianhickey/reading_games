@@ -63,6 +63,7 @@ export function lettersToWrite(word, soundId) {
 //   sounds: [gpc ids]            words with one of these sounds are accepted from the selection
 //   defaults: [item ids]         starter set
 //   readPrompt, writePrompt      prompt text for each kind of round
+//   finalePrompt                 prompt while the finale builds up (default 'Here it comes!')
 //   scene(el, shell)             draws the journey into `el` (with scene-kit.js); returns
 //                                { advance(step), finale(announce) }. advance plays one word's hit.
 //                                finale runs with the scene grown to fill the screen: it picks one of its
@@ -331,6 +332,7 @@ export function createReadWriteGame(container, words, onBack, cfg) {
         card.innerHTML = '';
         // The finale: the card goes, the scene grows to fill the screen, then the scene plays its ending.
         shell.stage.querySelector('.rw').classList.add('finale');
+        shell.prompt.textContent = cfg.finalePrompt || 'Here it comes!';
         sfx.powerUp();
         await shell.wait(500);
         const finale = await scene.finale(title => { shell.prompt.textContent = title; say(title); });
