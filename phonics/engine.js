@@ -422,6 +422,9 @@ function ensureStyles() {
         .y1-theme-cyber { background: linear-gradient(160deg, #0f2027 0%, #203a43 50%, #2c5364 100%); color: #fff; }
         .y1-theme-forge { background: linear-gradient(180deg, #2d1b12 0%, #4a2c1a 60%, #1e120b 100%); color: #fff; }
         .y1-theme-moat { background: linear-gradient(180deg, #74b9ff 0%, #a29bfe 45%, #2d6a4f 100%); color: #fff; }
+        .y1-theme-dragon { background: linear-gradient(180deg, #2d1b4e 0%, #8e2d5c 60%, #e17055 100%); color: #fff; --rw-accent: #d63031; --rw-dark: #8e1b1b; }
+        .y1-theme-norse { background: linear-gradient(180deg, #0c1445 0%, #1e3c72 55%, #3c6382 100%); color: #fff; --rw-accent: #0984e3; --rw-dark: #0652a3; }
+        .y1-theme-lab { background: linear-gradient(160deg, #2d3436 0%, #00897b 60%, #26a69a 100%); color: #fff; --rw-accent: #00897b; --rw-dark: #00574f; }
         .y1-theme-space::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.7;
             background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 70% 20%, #fff, transparent),
             radial-gradient(1px 1px at 40% 70%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fff, transparent),

@@ -1,8 +1,9 @@
 # Torch Quest – Design Document
 
-Status: **all five worlds built** (25 levels and 5 bosses), with Training Bay and the Gold
-sentence gate. Code: `quest/`, tests: `test-quest.js`. What is built and what is not is listed
-in §11. The parent's decisions are in §12.
+Status: **six worlds built** (30 levels and 6 bosses), with Training Bay and the Gold sentence
+gate. World 6, *Dragon Peak*, practises three Autumn 2 sounds (a-e, i-e, o-e) and has the most
+intricate course and boss (§8c). Code: `quest/`, tests: `test-quest.js`. What is built and what
+is not is listed in §11. The parent's decisions are in §12.
 
 A fourth strand of the app: an old-school, side-scrolling platform adventure for a phone, with
 a world map, hearts, bosses and a workshop to build. It is an original game in the platformer
@@ -39,7 +40,7 @@ content (everything comes from `phonics/curriculum.js`).
 
 ## 2. What changes from the Year 1 game rules
 
-`docs/year1-game-design-guidelines.md` still governs the six Year 1 games. Torch Quest keeps
+`docs/year1-game-design-guidelines.md` still governs the Year 1 games. Torch Quest keeps
 most of it and deliberately breaks one rule.
 
 | Guideline | In Torch Quest |
@@ -131,8 +132,8 @@ gap (*his / her / my* in “___ dog is big”).
 | | Target words | Wrong-plate words |
 | --- | --- | --- |
 | What they are | What he is learning | Words that are never the answer |
-| Where they come from | **Only** the school lists: focus words and focus sounds (`docs/curriculum/year1-focus-weak-spots.md`), each sound practised through decodable example words | Chosen by hand for this game, **not** from school, each checked as decodable |
-| Where they live | `WORLDS` in `quest/content.js` (157 different words across 5 worlds) | `WORD_BANK` in `quest/wordbank.js` (~600) and the older `DISTRACTOR_WORDS` in `quest/content.js`; target words also serve as wrong plates for each other |
+| Where they come from | **Only** the school lists: focus words and focus sounds (`docs/curriculum/year1-focus-weak-spots.md`) for Worlds 1–5, and three sounds from the Autumn 2 list (`docs/curriculum/year1-autumn-term-2.md`: a-e, i-e, o-e) for World 6. Each sound is practised through decodable example words | Chosen by hand for this game, **not** from school, each checked as decodable |
+| Where they live | `WORLDS` in `quest/content.js` (187 different words across 6 worlds) | `WORD_BANK` in `quest/wordbank.js` (~600) and the older `DISTRACTOR_WORDS` in `quest/content.js`; target words also serve as wrong plates for each other |
 | Spoken, tested, scored, made into blocks | Yes | Never |
 | Change them when | The school's list changes | A gate lacks fair wrong plates (§5a) |
 
@@ -293,9 +294,9 @@ covered in oil and flies off grumbling, as in the stories.
 
 ## 8. Worlds and content
 
-Five worlds, each 5 levels and a boss (30 stages). Together they cover exactly the focus list in
-`docs/curriculum/year1-focus-weak-spots.md`: 15 GPCs and 55 words (a test checks nothing is
-missing). Levels 1–4 of a world introduce 2–4 new tricky words and one or two sounds; level 5 is
+Six worlds, each 5 levels and a boss (36 stages). Worlds 1–5 together cover exactly the focus
+list in `docs/curriculum/year1-focus-weak-spots.md`: 15 GPCs and 55 words (a test checks nothing
+is missing). World 6 practises three sounds from the Autumn 2 list (§8c). Levels 1–4 of a world introduce 2–4 new tricky words and one or two sounds; level 5 is
 a sound-only review level, which gives a breather before the boss. Every level also mixes in
 3 review words from anywhere earlier in the game, weakest and rustiest first.
 
@@ -306,24 +307,25 @@ a sound-only review level, which gives a breather before the boss. Every level a
 | **World 3 Dark Park** | when, what, said · ar | so, have, were · ur | out, like · oo (book) | some, come · or | ar, ur, oo (book) |
 | **World 4 Oil Port** | there, little, one · oi | do, children, love · ear | oh, their, people · air | oi, ear | air, oi, ear |
 | **World 5 Storm Tower** | Mr, Mrs, your · er | ask, asked, should · ure, er | would, could, house · er | mouse, water, want, very · ure | er, ure |
+| **World 6 Dragon Peak** | a-e (game, gate, cave, snake, plane) | i-e (kite, bike, time, slide, smile, five) | o-e (bone, rope, note, stone, joke, smoke) | a-e, i-e (flame, skate, shake, ride, hide, prize) | a-e, i-e, o-e (brave, tape, shine, dive, broke, spoke, globe) |
 
 Sounds are practised through 2–5 decodable words each, mostly from the “story word ideas”
 column of the focus list (ch: *chop, chip, rich, much*), all checked with the `whyReadable`
-checker. Level ids (`1-1`…`5-5`, `1-boss`…) are saved progress and must never be renumbered.
+checker. Level ids (`1-1`…`6-5`, `1-boss`…) are saved progress and must never be renumbered.
 
 ### 8a. The skill ladder: what gets harder, world by world
 
 Two things make the game harder. Each **word** gets harder as its block climbs (§4, §6). The
 **worlds** also ask more as he goes, so a later world is harder even for a word he has just met:
 
-| | W1 Scrap Yard | W2 Rain Rail | W3 Dark Park | W4 Oil Port | W5 Storm Tower |
-| --- | --- | --- | --- | --- | --- |
-| Plates per gate | 3 | 3 | **4** | 4 | 4 |
-| Easiest gate | hear it | hear it | **look-alikes** | look-alikes | look-alikes |
-| Mid-level flag | yes | yes | **no, full level** | no | no |
-| Course (one new thing per world, earlier ones kept) | small holes and boxes | **wider holes** | **more boxes** (some double height) | **combos**: a hole, then a box straight after | **raised ground** to jump up onto, plus everything before |
-| Boss fuse | 12 s | 11 s | 10 s | 9 s | 9 s (12 balls) |
-| Boss door | 6 Copper blocks | 10 Copper | **4 Silver** | 8 Silver | **4 Gold** |
+| | W1 Scrap Yard | W2 Rain Rail | W3 Dark Park | W4 Oil Port | W5 Storm Tower | W6 Dragon Peak |
+| --- | --- | --- | --- | --- | --- | --- |
+| Plates per gate | 3 | 3 | **4** | 4 | 4 | 4 |
+| Easiest gate | hear it | hear it | **look-alikes** | look-alikes | look-alikes | look-alikes |
+| Mid-level flag | yes | yes | **no, full level** | no | no | no |
+| Course (one new thing per world, earlier ones kept) | small holes and boxes | **wider holes** | **more boxes** (some double height) | **combos**: a hole, then a box straight after | **raised ground** to jump up onto, plus everything before | **three new things**: springs to a sky path, lava chasms with a bobbing stone, stompable drones, plus everything before (§8c) |
+| Boss fuse | 12 s | 11 s | 10 s | 9 s | 9 s (12 balls) | 9 s, then shorter each phase (12 fireballs, 3 phases) |
+| Boss door | 6 Copper blocks | 10 Copper | **4 Silver** | 8 Silver | **4 Gold** | 5 Gold |
 
 Why these steps:
 - **4 plates from World 3** cut lucky guessing from about 1 in 3 to 1 in 4 per gate. Measured
@@ -370,6 +372,41 @@ ball is a gate: pick the right word to zap it back up and knock a bar off the dr
 - *In the level:* a goal word's gate shows a 🎯 badge beside the 🔊 (never on a plate, so it
   gives nothing away). A right answer shows progress (“🎯 look: 2 of 3 to Silver”), and
   reaching the goal metal gets a fanfare: “🎯 look is Silver! 2/4 for Shade's door”.
+
+### 8c. World 6: Dragon Peak (Autumn 2 sounds, the most intricate world)
+
+Added when the school's Autumn 2 list arrived (`docs/curriculum/year1-autumn-term-2.md`). The
+parent asked for a new world for three sounds with more intricate play than any level before.
+
+**Sounds.** The three most common magic e sounds, **a-e, i-e and o-e**, through 30 decodable words
+(game, kite, bone…). They are a good fit for the fair-plate rules: the wrong plates often include
+the magic e's twin without the e or with another vowel (*kite / kit*, *bike / bake*, *note / nose*),
+so the gate tests exactly the skill of reading the split digraph. 28 words that also end in *e*
+(bake, plate, nine, rake, flute…) were added to `WORD_BANK` so that first letter + last letter +
+length is still not a shortcut. World 6 has no tricky words: all 55 focus words are already in
+Worlds 1–5, and they keep coming back as review words.
+
+**The course: three new things at once**, all following the rule that bumps never cost a heart
+(`quest/level.js`, `quest/runner.js`):
+
+| Thing | How it plays | If he gets it wrong |
+| --- | --- | --- |
+| **Spring pad → sky path** | Stepping on the spring launches Torch up to three floating platforms lined with bolts. Jump from platform to platform to stay up there and collect them all. | He drops to the floor, which is always clear under a sky path. He only misses bolts. |
+| **Lava chasm with a bobbing stone** | A chasm (120 px) too wide for one robot jump. A stone floats in the middle, bobbing up and down. Hop onto it, ride it, hop off. Each hop has a window of about half a second. The Turbo car (earned by reading) is fast enough to leap the whole chasm, or it can use the stone too. | He falls in and comes back before the chasm, like any hole. Two falls and Clunk lays a plank (the stone goes). |
+| **Drones** | Little hovering drones at head height. Land on one from above to stomp it: boing, +3 bolts. Or just jump over it. | Running into it bounces him back and spills 2 bolts, like a box. |
+
+Earlier things (wide holes, double boxes, combos, raised ground) stay, a little less often, so the
+level does not get longer. The automatic-jump test bot clears every World 6 course without a bump,
+walking and in the Turbo car, and the Turbo ramp clears every new thing under its jump.
+
+**Boss: Scorch**, Darkstorm's dragon-bot. It drops 12 **fireballs** (drawn from all 30 words) and has
+**three phases**: orange, then red, then white-hot blue. Each phase it moves faster and further,
+and the fuse is a little shorter (9 s, about 8.5 s, about 7.9 s: still generous for a reader who
+knows the words). The screen announces each change: “🔥 Scorch changes colour! Phase 2: faster!”.
+The door needs 5 Gold World 6 blocks, so it takes at least three days of play.
+
+**Map:** World 6 opens when Darkstorm is beaten. Its section on the map says what is new on the
+course. Beating Scorch finishes Torch Quest.
 
 With one tier per day, reaching Gold on a whole world takes at least a week of short sessions,
 and the full game is a term's worth of play. Later: a bonus world built from the grown-up's
@@ -435,9 +472,12 @@ that looks too plain, generate sprite sheets the way the story backgrounds were 
    drones with a fuse (§8b), the map with boss-door requirements, the Training Bay (§7), the
    Gold *read it in a sentence* gate (§4), no sound-alike plates in hear-it gates, and the
    respawn after a fall moved further back (about 3 cm on a phone, with a short pause).
-3. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
-   fails, mystery crates, Torch's Workshop (bolts are collected but cannot be spent yet),
-   music, the grown-up's progress page.
+3. **Keeping him keen (§13f):** Turbo car, ramp, the Forge and mystery crates.
+4. **World 6, Dragon Peak (built, §8c):** three Autumn 2 sounds (a-e, i-e, o-e), springs and a sky
+   path, lava chasms with a bobbing stone, stompable drones, and Scorch, the first boss with phases.
+5. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
+   fails, Torch's Workshop (bolts are collected but cannot be spent yet), music, the grown-up's
+   progress page.
 
 ---
 
@@ -576,7 +616,12 @@ Prices are tuned so a good level buys one small thing.
   - After the forge, a wobbling crate: tap to open. Usually 5 or 10 bolts, sometimes a 25-bolt pile, sometimes a sticker from the hub's sticker collection.
   - A 3-star level doubles the sticker chance (30% instead of 15%); a boss always gives a sticker, or 30 bolts if he owns them all.
   - Code: `quest/rewards.js`.
-- **Not built yet:** hints (13a), Silver Torch parts and the morning delivery (13b), course elements and bolt rain (13c.2–6), the Workshop and shop (13d, 13e).
+- **Course elements and boss phases (13c.3, 13c.6), built for World 6 only (§8c):** springs (to a
+  sky path rather than a high route), stompable drones, bobbing stones over lava (the “moving
+  platforms” idea), and a three-phase boss (Scorch).
+- **Not built yet:** hints (13a), Silver Torch parts and the morning delivery (13b), hold to jump,
+  rails, oil slicks, the secret Turbo door, rescue a friend, bolt rain (13c.2–5), phases for the
+  first five bosses, the Workshop and shop (13d, 13e).
 
 ### 13g. Suggested build order
 

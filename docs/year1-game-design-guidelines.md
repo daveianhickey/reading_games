@@ -54,7 +54,7 @@ In this repo: the educational layer is `phonics/curriculum.js` (content) and
 `phonics/engine.js` (shell, speech, sound effects, hints, rewards, sticker
 collection) plus each game’s own theme code.
 
-## The Six Games
+## The Games
 
 ### Game 1 – “Iron Rig: Power-Up!” (Transformers / Gym) — `games/year1/iron-rig.js`
 - **Loop:** match grapheme cards to power up a robot before it lifts a barbell.
@@ -163,8 +163,58 @@ collection) plus each game’s own theme code.
   fireworks, a toad hops aboard, big splash). A ⭐ for each first-try word; all 4 first try
   guarantees a sticker.
 
+### Games 7–9 – the read-and-write family — shared engine `games/year1/read-write.js`
+
+Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 sounds
+(`docs/curriculum/year1-autumn-term-2.md`). Goat Boat itself is unchanged. Every game in the family:
+
+- **Read it:** a word on a sign, its sound's letters coloured and underlined, **not spoken**. Three
+  pictures; wrong pictures are chosen to start with the same letter first, then to share the
+  sound, so neither the first letter nor the coloured sound gives the answer away.
+- **Write it:** the picture is shown and spoken; the sound's letters are already in place
+  (*dol·ph·in*, *k·i·t·e*), and the child taps the other letters in order (two decoys, next gap
+  highlighted). Split digraphs show both letters in place, with a ✨ on the magic e. Words with
+  more than 4 letters to add stay read rounds, to keep each loop short.
+- Rounds alternate read / write, 4 words per game. Zero penalty and thinking-pays rules as Goat
+  Boat: a wrong picture says its own name and dims, a wrong letter wiggles back, gold pip on the
+  first try, silver after a miss, glow after 2 misses or 9 s idle, every finished word is said
+  again (“read it again to check”).
+- **Variable rewards with new themes** (the parent asked for dragons, robots and Norse myths, not
+  all goats and boats): each game has its own journey and 4 random finales, and all 4 first try
+  guarantees a sticker.
+- Which letters make the sound (`soundIndexes`): split digraphs = vowel, one consonant, e (the last
+  such in the word: *athl[e]t[e]*); soft c = the first c before e, i or y (*pen[c]il*); y = the last
+  y (*bab[y]*); anything else = the first place the letters appear.
+- Accepts any chosen word whose `sound` is one of the game's sounds (picture words in the
+  curriculum); typed words have no picture, so they are not used.
+
+#### Game 7 – “Dragon Hatch” (Dragons / Volcano) — `games/year1/dragon-hatch.js`
+- **Content:** magic e words, a-e, e-e, i-e, o-e, u-e (cake, kite, bone, flute…, set `y1a2-magic-e`).
+- **Journey:** a speckled egg in a nest by a lava river cracks a little more with each word, and a
+  gem drops beside it.
+- **Reward:** the egg hatches a dragon of a random colour (red, blue, purple, gold, green), which
+  then breathes fire, flies round the mountain, sneezes sparkles, or finds treasure.
+
+#### Game 8 – “Bifrost Bridge” (Norse myths) — `games/year1/bifrost-bridge.js`
+- **Content:** wh, ph, ew, oe, au, ey words (whale, phone, stew, toe, sauce, monkey…, set `y1a2-norse`).
+- **Journey:** a Viking crosses the rainbow bridge to Asgard; each word lights the next coloured
+  piece of the bridge and he walks onto it.
+- **Reward:** Thor's hammer thunder, Odin's ravens flying by, Sleipnir the eight-legged horse
+  galloping past, or the northern lights.
+
+#### Game 9 – “Bot Lab” (Robots) — `games/year1/bot-lab.js`
+- **Content:** soft c, y (as in *baby*) and al words (city, pencil, puppy, teddy, walk, chalk…,
+  set `y1a2-soft-c-y-al`).
+- **Journey:** a robot is built on the workbench, one part per word (legs, body, arms, head), in a
+  random paint colour.
+- **Reward:** a robo disco dance, rocket boots, a robot puppy coming to play, or a laser light show.
+
 ## Adding a new game
 1. Put it in `games/year1/<name>.js` exporting `init<Name>(container, words, onBack)`.
 2. Use `createShell` from `phonics/engine.js` and `buildPool` from `phonics/practice.js`.
 3. Register it in the `YEAR1_GAMES` list in `main.js`.
 4. Add a smoke test to `test-year1.js`.
+
+A new read-and-write game (like Games 7–9) only needs a starter set, the sounds it accepts and a
+scene: call `createReadWriteGame` from `games/year1/read-write.js` and add its `DEFAULTS` to the
+`RW_GAMES` list in `test-year1.js`.

@@ -24,7 +24,7 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 
 - `docs/year1-game-design-guidelines.md`: developmental psychology basis and the rules every
   Year 1 game must follow (audio-first, zero-failure penalty, 3–5 interaction rounds,
-  10–15 s feedback loops, variable rewards, errorless hints), plus the spec for all 6 games.
+  10–15 s feedback loops, variable rewards, errorless hints), plus the spec for every game (Games 7–9 share the read-and-write engine).
 - `docs/curriculum/*.md`: curriculum content per school term, as given by the school.
   - `docs/curriculum/year1-autumn-term-1.md`: Autumn 1 revised/new Phase 5 sounds with
     catchphrases, the Phase 2 & 3 GPC tracker, HRSWs and spelling words.
@@ -34,6 +34,9 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
     words list (words already in Autumn 1 are reused, not duplicated).
   - `docs/curriculum/year1-focus-weak-spots.md`: the learner's weak spots from school
     (15 GPCs + 48 HRSWs not yet secure), mapped to existing curriculum item ids.
+  - `docs/curriculum/year1-autumn-term-2.md`: the Autumn 2 list (14 sounds: 12 re-listed from
+    Autumn 1 with some new catchphrase wording, plus new `y` as in *baby* and `al` as in *walk*),
+    and the app's picture words for each sound (not from school).
 - `docs/robot-stories-design.md`: design for **Robot Stories** (read before changing stories):
   short illustrated, page-turning robot stories written around the focus weak spots.
   Story rules, cast, art direction, reader UX, technical plan and open questions.
@@ -41,8 +44,9 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 - `docs/torch-quest-design.md`: design for **Torch Quest** (read before changing it): a
   side-scrolling platform adventure with hearts, a world map and per-word mastery. It
   deliberately replaces the zero-failure rule so that guessing cannot win. §8 has the
-  level-by-level plan and the world-by-world skill ladder; §11 lists what is built (all five
-  worlds and bosses) and what is not.
+  level-by-level plan and the world-by-world skill ladder; §8c is World 6 (Dragon Peak, Autumn 2
+  sounds, springs / chasms / drones, three-phase boss); §11 lists what is built (six worlds and
+  bosses) and what is not.
 
 ## Year 1 code map
 
@@ -58,6 +62,10 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `games/year1/orbit-defense.js` | Game 4 – shield ring, Phase 5 alternative spellings. Removed from the hub (`YEAR1_GAMES`); file and tests kept. |
 | `games/year1/mech-builder.js` | Game 5 – drag the word plate into the gap in a sentence, mixed tricky words. |
 | `games/year1/goat-boat.js` | Game 6 – 'oa' words: read the word → tap its picture, then write it (picture → letters round `oa`). |
+| `games/year1/read-write.js` | Shared engine for Goat Boat-style games (Games 7–9): `createReadWriteGame(container, words, onBack, cfg)`, `soundIndexes` (which letters make a word's sound, incl. split digraphs / soft c / final y), `wordSlots`. Goat Boat itself does not use it. |
+| `games/year1/dragon-hatch.js` | Game 7 – magic e words (a-e, e-e, i-e, o-e, u-e): hatch a dragon egg. |
+| `games/year1/bifrost-bridge.js` | Game 8 – wh, ph, ew, oe, au, ey words: light the Norse rainbow bridge to Asgard. |
+| `games/year1/bot-lab.js` | Game 9 – soft c, y (baby), al words: build a robot, one part per word. |
 | `test-year1.js` | jsdom tests (`npm test`). |
 
 ### Robot Stories code map
@@ -66,7 +74,7 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | --- | --- |
 | `stories/index.js` | `STORIES` in reading order (each unlocks the next). |
 | `stories/episodes/*.js` | One story each: targets, star words, crew, pages (sentences + scene + alt), quiz. |
-| `stories/decodable.js` | Focus lists (15 GPCs, 55 words) and the word checker (`unreadableWords`, `gpcHits`, `findGpc`). |
+| `stories/decodable.js` | Focus lists (15 GPCs, 55 words), the Autumn 2 sound lists (`AUTUMN2_GPC_IDS`, `AUTUMN2_QUEST_GPC_IDS` for Torch Quest World 6) and the word checker (`unreadableWords`, `gpcHits`, `findGpc`). Curriculum picture words (items with a `sound`) are checked by sounding out, not treated as tricky. |
 | `stories/robots.js` | SVG cast: `robotSVG(id, { mode: 'robot' | 'vehicle', holding })`. |
 | `stories/reader.js` | `initRobotStories(container, words, onBack)`: shelf, meet page, reader, quiz, reward, progress (`y1Stories`). Background list `BACKGROUNDS`. |
 | `public/stories/bg/*.webp` | AI-generated backgrounds (no characters or text). |
@@ -88,21 +96,23 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 
 | File | Role |
 | --- | --- |
-| `quest/content.js` | `WORLDS` → levels → items, each world's skill settings (plates, gate floor, flag, obstacles, boss), `HOMOPHONES`, `NEAR_SOUNDS` (vowel pairs the voice blurs, e.g. tool/tall: kept out of hear-it gates and spoken slower), `DISTRACTOR_WORDS` (older wrong-plate list). `LEVELS` is every stage in order (5 levels + boss per world). |
+| `quest/content.js` | `WORLDS` → levels → items (6 worlds), each world's skill settings (plates, gate floor, flag, obstacles, boss incl. `look` / `phases` / `drops`, World 6 `intro`), `HOMOPHONES`, `NEAR_SOUNDS` (vowel pairs the voice blurs, e.g. tool/tall: kept out of hear-it gates and spoken slower), `DISTRACTOR_WORDS` (older wrong-plate list). `LEVELS` is every stage in order (5 levels + boss per world). |
 | `quest/mastery.js` | Pure logic: tiers (Scrap → Gold), 3 ticks to go up, one tier per day, rust, `pickGateItems`, level / world / boss-door unlocks, `doorGoal` (which of a world's words still need to go up for its door). Storage `y1Quest`. |
 | `quest/gates.js` | Pure logic: builds a gate's plates for a word at a tier (hear it, look-alikes, flash-and-find, Gold sentence) with the fair-plate rules (design §5a): same first letter, same length, same ending where possible, no odd-one-in, no sound-alikes; alien words only for two-letter words. |
 | `quest/wordbank.js` | `WORD_BANK`: ~600 wrong-plate words (not targets, not from school, never scored; see below). Add words here if the alien-word test names a 3+ letter target. |
 | `quest/run.js` | Pure logic: one attempt at a level: hearts, one answer per gate, mid-level flag, stars, overheat guard, Turbo (3 right in a row), ramp (5 in a row). |
 | `quest/rewards.js` | Mystery crate roll at the flag (bolts, big bolts, sticker; bosses always a sticker). |
-| `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`). |
+| `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`); World 6 adds three: `springs` to a sky path of `platforms`, lava `chasms` with a bobbing stone, stompable `drones`. Scorch (World 6 boss) is a dragon sprite with 3 phases (`bossPhase`). |
 | `quest/index.js` | `initTorchQuest(container, words, onBack)`: world map, level, plates, Turbo meter, boss fuse, power-down, flag, Forge, mystery crate and Training Bay screens. |
 | `test-quest.js` | Rules, a guessing bot (must almost never finish a level) and screen tests (part of `npm test`). |
 
 **Two kinds of words in Torch Quest (keep them apart):**
 - **Target words** are what he is learning: the only words that are spoken, tested, scored and
   turned into word blocks. They come **only** from the school lists: the focus words and focus
-  sounds in `docs/curriculum/year1-focus-weak-spots.md` (via `phonics/curriculum.js`), with each
-  sound practised through decodable example words. They live in `WORLDS` in `quest/content.js`.
+  sounds in `docs/curriculum/year1-focus-weak-spots.md` (Worlds 1–5) and three Autumn 2 sounds,
+  a-e, i-e, o-e (World 6, `docs/curriculum/year1-autumn-term-2.md`), via `phonics/curriculum.js`,
+  with each sound practised through decodable example words. They live in `WORLDS` in
+  `quest/content.js`.
 - **Wrong-plate words** are never the answer, never taught and never scored. They exist so
   wrong plates can follow the fair-plate rules (same first letter, same length, same ending where
   possible; design doc §5a). They are **not** from the school: they were chosen by hand and
@@ -122,7 +132,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
   `test-quest.js` must stay green.
 
 To add a level: add it to a world in `WORLDS` in `quest/content.js` (2–4 focus words and one or
-two focus GPCs with decodable words) and run `npm test`, which checks every word, coverage of
+two focus GPCs with decodable words; a new school sound must first be listed in `stories/decodable.js`,
+like `AUTUMN2_QUEST_GPC_IDS`) and run `npm test`, which checks every word, coverage of
 the focus list and the guessing odds. Never renumber a level id: they are saved progress.
 `QUICK=1 node test-quest.js` skips the slow guessing simulation while editing.
 
@@ -145,8 +156,11 @@ Game module contract: `init<Name>(container, words, onBack)`. The game is regist
      itself (e.g. use *hear* for `ear`), or the prompt is just a gap.
    - Words: `word('word', 'emoji', 'clue sentence with ___ for the gap')`.
    - **Item ids must be unique across all terms.** If a grapheme repeats with a different sound, use
-     `grapheme-example` (e.g. `oo-book`). If a term re-lists an item from an earlier term,
-     reuse the earlier item rather than defining it twice.
+     `grapheme-example` (e.g. `oo-book`, `y-baby`). If a term re-lists an item from an earlier term,
+     reuse the earlier item rather than defining it twice: name it as a constant above `TERMS` and put
+     the same object in both terms' sets (see `WH`, `A_E`… for Autumn 2). `allItems` counts it once.
+   - Picture words that practise one sound: `sounded('word', 'emoji', 'clue', 'gpc-id')`. The
+     read-and-write games (Games 7–9) pick their words by this `sound` field.
 3. The new sets appear in the selector automatically. If a game should use the new content
    by default, update that game’s `DEFAULTS` list.
 4. Update the counts in the curriculum test in `test-year1.js` and run `npm test`.

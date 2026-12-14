@@ -20,9 +20,18 @@ const games = {
     botSnap: (await import('./games/year1/bot-snap.js')).initBotSnap,
     orbit: (await import('./games/year1/orbit-defense.js')).initOrbitDefense,
     mech: (await import('./games/year1/mech-builder.js')).initMechBuilder,
-    goatBoat: (await import('./games/year1/goat-boat.js')).initGoatBoat
+    goatBoat: (await import('./games/year1/goat-boat.js')).initGoatBoat,
+    dragonHatch: (await import('./games/year1/dragon-hatch.js')).initDragonHatch,
+    bifrostBridge: (await import('./games/year1/bifrost-bridge.js')).initBifrostBridge,
+    botLab: (await import('./games/year1/bot-lab.js')).initBotLab
 };
 const { wordTiles } = await import('./games/year1/goat-boat.js');
+const rw = await import('./games/year1/read-write.js');
+const RW_GAMES = {
+    dragonHatch: (await import('./games/year1/dragon-hatch.js')).DEFAULTS,
+    bifrostBridge: (await import('./games/year1/bifrost-bridge.js')).DEFAULTS,
+    botLab: (await import('./games/year1/bot-lab.js')).DEFAULTS
+};
 
 let failures = 0;
 async function test(name, fn) {
@@ -42,6 +51,31 @@ const container = () => document.body.appendChild(document.createElement('div'))
 await test('curriculum: item ids are unique across all terms', () => {
     const ids = allItems().map(i => i.id);
     assert.strictEqual(new Set(ids).size, ids.length);
+});
+
+await test('curriculum: a sound re-listed by a later term is the same item, counted once', () => {
+    const a1 = TERMS.find(t => t.id === 'y1-autumn-1').sets.flatMap(s => s.items);
+    const a2 = TERMS.find(t => t.id === 'y1-autumn-2').sets.find(s => s.id === 'y1a2-sounds').items;
+    for (const id of ['wh', 'ph', 'ew', 'oe', 'au', 'ey', 'a-e', 'e-e', 'i-e', 'o-e', 'u-e', 'c']) {
+        assert.strictEqual(a2.find(i => i.id === id), a1.find(i => i.id === id), id);
+    }
+    assert.strictEqual(allItems().filter(i => i.id === 'a-e').length, 1);
+});
+
+await test('curriculum: autumn term 2 has the school list (14 sounds, y and al new) and picture words', () => {
+    const term = TERMS.find(t => t.id === 'y1-autumn-2');
+    const sounds = term.sets.find(s => s.id === 'y1a2-sounds').items;
+    assert.deepStrictEqual(sounds.map(i => i.id), ['wh', 'ph', 'ew', 'oe', 'au', 'ey', 'a-e', 'e-e', 'i-e', 'o-e', 'u-e', 'c', 'y-baby', 'al']);
+    assert.deepStrictEqual(sounds.map(i => i.phrase), ['whip with the whisk', 'photo on the phone', 'the crew flew', 'tiptoe past the doe',
+        'pause the launch', 'use money to buy honey', 'cake by the lake', 'the athlete competes', 'time to shine', 'note in the envelope',
+        'tune on a flute', 'cycle through the city', 'a lovely baby', 'walk along the wall']);
+    const pictures = term.sets.filter(s => s.id !== 'y1a2-sounds').flatMap(s => s.items);
+    for (const w of pictures) {
+        assert.ok(sounds.some(g => g.id === w.sound), `${w.word}: unknown sound ${w.sound}`);
+        assert.ok(rw.soundIndexes(w.word, w.sound).length, `${w.word} does not contain its sound ${w.sound}`);
+    }
+    assert.strictEqual(new Set(pictures.map(i => i.emoji)).size, pictures.length, 'every picture is different');
+    for (const g of sounds) assert.ok(pictures.filter(w => w.sound === g.id).length >= 2, `${g.id} needs picture words`);
 });
 
 await test('curriculum: autumn term 1 has all brief content', () => {
@@ -93,7 +127,10 @@ await test('curriculum: gaps hide the sound (hair → h▢, cake → c▢k▢, s
     const show = id => gapSegments(findItem(id)).map(x => x.gap !== undefined ? '▢' : x.text).join('');
     assert.strictEqual(show('air'), 'h▢');
     assert.strictEqual(show('a-e'), 'c▢k▢ by the l▢k▢');
-    assert.strictEqual(show('c'), '▢ycle in the ▢ity');
+    assert.strictEqual(show('c'), '▢ycle through the ▢ity');
+    assert.strictEqual(show('al'), 'w▢k along the w▢l');
+    assert.strictEqual(show('y-baby'), 'a lovel▢ bab▢');
+    assert.strictEqual(show('e-e'), 'the athl▢t▢ comp▢t▢s');
 });
 
 await test('practice: no selection falls back to game defaults', () => {
@@ -438,6 +475,80 @@ await test('goatBoat: write round has oa in place; letters go in order, a wrong 
         delete global.SpeechSynthesisUtterance;
     }
 });
+
+await test('readWrite: the sound is found in the right place (split digraphs, soft c, final y)', () => {
+    const show = (w, snd) => rw.wordSlots(w, snd).map(x => x.sound ? `[${x.text}]` : x.text).join('');
+    assert.strictEqual(show('kite', 'i-e'), 'k[i]t[e]');
+    assert.strictEqual(show('grapes', 'a-e'), 'gr[a]p[e]s');
+    assert.strictEqual(show('athlete', 'e-e'), 'athl[e]t[e]');
+    assert.strictEqual(show('centipede', 'e-e'), 'centip[e]d[e]');
+    assert.strictEqual(show('circle', 'c'), '[c]ircle');
+    assert.strictEqual(show('pencil', 'c'), 'pen[c]il');
+    assert.strictEqual(show('puppy', 'y-baby'), 'pupp[y]');
+    assert.strictEqual(show('dolphin', 'ph'), 'dol[ph]in');
+    assert.strictEqual(show('monkey', 'ey'), 'monk[ey]');
+    assert.strictEqual(show('chalk', 'al'), 'ch[al]k');
+});
+
+await test('readWrite: every starter word is pictured, has its sound and fits the game', () => {
+    for (const [name, defaults] of Object.entries(RW_GAMES)) {
+        assert.ok(defaults.length >= 8, `${name} starter set`);
+        const items = defaults.map(id => findItem(id));
+        items.forEach((item, k) => assert.ok(item && item.sound && item.emoji, `${name}: ${defaults[k]}`));
+        assert.strictEqual(new Set(items.map(i => i.emoji)).size, items.length, `${name}: pictures differ`);
+        assert.ok(items.filter(i => rw.lettersToWrite(i.word, i.sound) <= rw.MAX_LETTERS_TO_WRITE).length >= 6, `${name}: enough words to write`);
+    }
+});
+
+for (const name of Object.keys(RW_GAMES)) {
+    await test(`${name}: read round never says the word; a wrong picture is named; write round has the sound in place`, async () => {
+        const spoken = [];
+        window.speechSynthesis = { cancel() {}, getVoices: () => [], speak: u => spoken.push(u.text) };
+        global.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+        try {
+            const c = container();
+            games[name](c, [], () => {});
+            const sign = c.querySelector('.rw-sign');
+            const target = sign.textContent;
+            const item = findItem(`w-${target}`);
+            assert.ok(RW_GAMES[name].includes(item.id), 'starter word');
+            assert.strictEqual([...sign.querySelectorAll('.rw-snd')].map(x => x.textContent).join(''),
+                rw.soundIndexes(target, item.sound).map(i => target[i]).join(''), 'the sound is marked');
+            assert.ok(!spoken.includes(target), 'the word to read is not spoken');
+            const pics = [...c.querySelectorAll('.rw-pic')];
+            assert.strictEqual(pics.length, 3);
+            assert.strictEqual(new Set(pics.map(p => p.textContent)).size, 3, 'three different pictures');
+            const wrong = pics.find(p => p.dataset.word !== target);
+            wrong.click();
+            assert.ok(wrong.classList.contains('dim'));
+            assert.strictEqual(spoken[spoken.length - 1], wrong.dataset.word, 'the wrong picture says its own name');
+            assert.strictEqual(c.querySelectorAll('.y1-pip.on').length, 0);
+            pics.find(p => p.dataset.word === target).click();
+            assert.strictEqual(spoken[spoken.length - 1], target, 'read it again to check');
+            assert.ok(c.querySelector('.y1-pip.on').classList.contains('silver'));
+            await sleep(2000);
+            const slots = [...c.querySelectorAll('.rw-slot')];
+            if (slots.length) {
+                // Write round: the sound's letters are filled in, the rest are empty, and letters go in order.
+                const word = spoken[spoken.length - 1];
+                const w = findItem(`w-${word}`);
+                assert.deepStrictEqual(slots.map(s => s.textContent), rw.wordSlots(word, w.sound).map(p => p.sound ? p.text : ''));
+                for (const s of slots.filter(x => !x.classList.contains('filled'))) {
+                    [...c.querySelectorAll('.rw-tile')].find(t => t.textContent === s.dataset.want && t.style.visibility !== 'hidden').click();
+                }
+                assert.strictEqual(slots.map(s => s.textContent).join(''), word);
+                assert.strictEqual(c.querySelectorAll('.y1-pip.on').length, 2);
+                assert.ok(!c.querySelectorAll('.y1-pip.on')[1].classList.contains('silver'), 'first try is gold');
+            } else {
+                assert.ok(c.querySelector('.rw-sign'), 'a long word stays a read round');
+            }
+            c.querySelector('.y1-back').click();
+        } finally {
+            delete window.speechSynthesis;
+            delete global.SpeechSynthesisUtterance;
+        }
+    });
+}
 
 console.log(failures ? `\n${failures} test(s) failed` : '\nAll Year 1 tests passed');
 process.exit(failures ? 1 : 0);

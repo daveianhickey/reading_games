@@ -15,6 +15,9 @@ const GATE_STOP = 52;   // Torch stops this far in front of a gate
 const COYOTE = 0.09;    // seconds after running off an edge when a jump still counts
 const BUFFER = 0.14;    // a tap just before landing still jumps
 export const RESPAWN_BACK = 140; // was 55: he came back too close to the hole
+export const SPRING_V = -340;    // a spring pad's launch speed: high enough for the sky path (World 6)
+const STOMP_V = -230;            // bounce off a stomped drone
+export const STOMP_BOLTS = 3;
 
 // 12×16 pixel maps. R red, D dark red, Y yellow, B visor, K dark, G grey.
 const BODY = [
@@ -76,6 +79,27 @@ const BOSS = [
     '..G..G....G..G..'
 ];
 const BOSS_COLORS = { P: '#6c3fb5', Q: '#3b2170', E: '#ff3b3b', W: '#e9edf5', G: '#9aa5b1' };
+// Scorch, Darkstorm's dragon-bot (World 6 boss), 20×12. Its colours change with each phase.
+const DRAGON = [
+    '..WW............WW..',
+    '...PP....QQ....PP...',
+    '....PPP.QPPQ.PPP....',
+    '.....PPPPPPPPPP.....',
+    '..PPPPPPPPPPPPPPPP..',
+    '.PPPQQPPPPPPPPQQPPP.',
+    'PPPQQQPPWEEWPPQQQPPP',
+    'PP.QQ.PPPPPPPP.QQ.PP',
+    'P......PWWWWP......P',
+    '........PPPP........',
+    '.......GG..GG.......',
+    '.......G....G.......'
+];
+// Phase 1 orange, phase 2 red, phase 3 white-hot blue: Scorch gets faster as it changes.
+const DRAGON_PHASES = [
+    { P: '#e8702f', Q: '#9c3f1a', E: '#ffe14d', W: '#fff3c4', G: '#9aa5b1' },
+    { P: '#d62f2f', Q: '#7a1414', E: '#ffe14d', W: '#ffd0c4', G: '#9aa5b1' },
+    { P: '#7fd4ff', Q: '#2f6fd6', E: '#ffffff', W: '#e9f6ff', G: '#c9d3e0' }
+];
 
 // One look per world. sky: bands top to bottom; far/near: parallax silhouettes.
 export const THEMES = {
@@ -88,7 +112,10 @@ export const THEMES = {
     port: { sky: ['#1f6f8b', '#2a86a5', '#46a3bf', '#86c5d6', '#bfe3ea'], sun: '#fff6c9', far: '#2f5d6e', near: '#21414d',
         ground: '#52524f', top: '#8a8a84', seam: '#3a3a37', crate: ['#c0392b', '#7d241b'], hole: '#0e3b4a', drums: true, sea: true },
     storm: { sky: ['#1a0f2e', '#2a1745', '#3b1f5c', '#4c2873', '#5d318a'], sun: null, far: '#2b1a45', near: '#1c112e',
-        ground: '#2b2440', top: '#7b5cc4', seam: '#1e1930', crate: ['#5b5f73', '#33364a'], hole: '#07040d', rain: true, lightning: true }
+        ground: '#2b2440', top: '#7b5cc4', seam: '#1e1930', crate: ['#5b5f73', '#33364a'], hole: '#07040d', rain: true, lightning: true },
+    // World 6: a volcano at dusk. Holes and chasms are lava; embers drift up.
+    peak: { sky: ['#1b1036', '#3b1a4f', '#6b2a5c', '#b5485a', '#f08a4b'], sun: '#ffd27a', far: '#3a1f45', near: '#24122e',
+        ground: '#3b2f3a', top: '#c0632f', seam: '#2a2029', crate: ['#7d6b7d', '#4a3d4a'], hole: '#ff5a1a', lava: true, embers: true }
 };
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -96,6 +123,13 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 export function createGame({ course, canvas, hooks = {}, autoJump = false, theme = 'scrap', boss = null, flips = true }) {
     course.ramps = course.ramps || [];
     course.ledges = course.ledges || [];
+    course.springs = course.springs || [];
+    course.platforms = course.platforms || [];
+    course.drones = course.drones || [];
+    // Height of a floating platform now: sky platforms are still, chasm stones bob up and down.
+    const platY = p => (p.amp ? p.y + p.amp * Math.sin(time * Math.PI * 2 / p.period + p.phase) : p.y);
+    const droneY = d => d.y + Math.sin(time * 3 + d.x) * 3;
+    const bossPhases = boss?.phases || 1;
     // Height of the ground under x: raised ground (World 5 ledges) or the normal floor.
     const floorAt = x => { const l = course.ledges.find(k => x >= k.x && x <= k.x + k.w); return l ? GROUND_Y - l.h : GROUND_Y; };
     const T = THEMES[theme] || THEMES.scrap;
@@ -106,6 +140,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     let gateI = 0, time = 0, knock = 0, blink = 0, sinceGround = 0, jumpBuffer = 0, ready = 0, flash = 0;
     let flight = null; // { t, total } while the car is in the air off a ramp
     let sparkle = 0;
+    let standing = null; // platform under his feet
     const bossHit = { t: 0 };
     let raf = null, last = 0;
 
@@ -127,7 +162,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             const gate = course.gates[gateI] || course.gates[course.gates.length - 1];
             const x = Math.max(torch.x + 70, gate ? gate.x + 40 : torch.x + 70);
             const clear = o => o.x + (o.w || 16) < x - 10 || o.x > x + RAMP_SPAN;
-            for (const list of [course.gaps, course.crates, course.ledges]) {
+            for (const list of [course.gaps, course.crates, course.ledges, course.springs, course.platforms, course.drones]) {
                 for (let i = list.length - 1; i >= 0; i--) if (!clear(list[i])) list.splice(i, 1);
             }
             const ramp = { x, w: RAMP_W, h: RAMP_H, used: false };
@@ -140,6 +175,10 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             return ramp;
         },
         hitBoss() { if (boss && game.bossHp > 0) { game.bossHp--; bossHit.t = 0.5; } },
+        // Boss phase (1…phases): goes up as the boss loses health. Scorch (World 6) has 3.
+        get bossPhase() { return boss ? Math.min(bossPhases, 1 + Math.floor((boss.hp - game.bossHp) * bossPhases / boss.hp)) : 1; },
+        // The platform he is standing on, if any (World 6 sky path and chasm stones).
+        get platform() { return standing; },
 
         jump() { if (mode === 'run') jumpBuffer = BUFFER; },
 
@@ -171,9 +210,16 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 const car = game.turbo;
                 const lead = car ? 1.6 : 1;
                 const onFloor = torch.y >= GROUND_Y - 1;
-                if (course.gaps.some(g => !g.bridged && torch.x + 14 * lead > g.x && torch.x < g.x)
+                if (course.gaps.some(g => !g.bridged && !g.chasm && torch.x + 14 * lead > g.x && torch.x < g.x)
                     || course.crates.some(c => !c.broken && torch.x + (c.h > 16 ? (car ? 45 : 30) : (car ? 30 : 22)) > c.x && torch.x < c.x)
-                    || (onFloor && course.ledges.some(l => torch.x + (car ? 40 : 28) > l.x && torch.x < l.x))) jumpBuffer = BUFFER;
+                    || (onFloor && course.ledges.some(l => torch.x + (car ? 40 : 28) > l.x && torch.x < l.x))
+                    // World 6: hop onto a chasm's stone (the car takes off earlier, it flies further),
+                    || (onFloor && !standing && course.gaps.some(g => g.chasm && !g.bridged && torch.x + (car ? 60 : 14) > g.x && torch.x < g.x))
+                    // then off it; from one sky platform to the next; over a drone.
+                    || (standing && standing.amp && torch.x > standing.x + standing.w - 20)
+                    || (standing && !standing.amp && torch.x > standing.x + standing.w - (car ? 10 : 14)
+                        && course.platforms.some(p => p !== standing && !p.amp && p.x > standing.x && p.x - (standing.x + standing.w) < 60))
+                    || course.drones.some(d => d.alive && torch.x + (car ? 45 : 30) > d.x && torch.x < d.x)) jumpBuffer = BUFFER;
             }
             if (jumpBuffer > 0 && (torch.grounded || sinceGround < COYOTE) && torch.vy >= 0) {
                 torch.vy = JUMP_V; torch.grounded = false; sinceGround = COYOTE; jumpBuffer = 0;
@@ -210,9 +256,21 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                     if (knock <= 0) { knock = 0.35; spill(2); }
                 }
             }
+            // Floating platforms (World 6): land on them from above and ride them as they bob.
+            standing = null;
+            if (torch.vy >= 0) {
+                for (const p of course.platforms) {
+                    if (p.gone || torch.x < p.x - 4 || torch.x > p.x + p.w + 4) continue;
+                    const py = platY(p);
+                    if (torch.y >= py && prevY <= py + 4) { standing = p; break; }
+                }
+            }
             const floor = floorAt(torch.x);
             const gap = course.gaps.find(g => !g.bridged && torch.x > g.x + 3 && torch.x < g.x + g.w - 3);
-            if (torch.y >= floor) {
+            if (standing) {
+                torch.y = platY(standing); torch.vy = 0; torch.grounded = true; sinceGround = 0;
+                if (flight) { flight = null; sparkle = 0.6; hooks.onLand?.(); }
+            } else if (torch.y >= floor) {
                 if (!gap && prevY <= floor + 1) {
                     torch.y = floor; torch.vy = 0; torch.grounded = true; sinceGround = 0;
                     if (flight) { flight = null; sparkle = 0.6; hooks.onLand?.(); }
@@ -227,7 +285,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                         spill(3);
                         // Two falls and Clunk drops a plank over it: jumping never blocks the reading.
                         g.falls = (g.falls || 0) + 1;
-                        if (g.falls >= 2) g.bridged = true;
+                        if (g.falls >= 2) { g.bridged = true; if (g.stone) g.stone.gone = true; }
                     }
                 }
             } else if (!(ramp && game.turbo && torch.grounded)) {
@@ -243,6 +301,34 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 } else if (knock <= 0) {
                     // Running into a box bounces him back and spills bolts. It never breaks, even
                     // for the Turbo car: he always has to jump it (parent's request).
+                    knock = 0.35;
+                    spill(2);
+                }
+            }
+
+            // Spring pad (World 6): stepping on it launches him up to the sky path.
+            if (torch.grounded && !standing && torch.y >= GROUND_Y - 0.5) {
+                const sp = course.springs.find(k => torch.x >= k.x && torch.x <= k.x + k.w);
+                if (sp) {
+                    torch.vy = SPRING_V; torch.grounded = false; sinceGround = COYOTE; jumpBuffer = 0;
+                    sp.boing = 0.3;
+                    hooks.onSpring?.();
+                }
+            }
+            for (const k of course.springs) if (k.boing) k.boing = Math.max(0, k.boing - dt);
+
+            // Drones (World 6): land on one from above to stomp it (bolts!); walking into it bounces
+            // him back like a box. Never a heart.
+            for (const d of course.drones) {
+                if (!d.alive) continue;
+                const dy = droneY(d);
+                if (torch.x + 7 <= d.x || torch.x - 7 >= d.x + 16 || torch.y <= dy - 8 || torch.y - 26 >= dy + 8) continue;
+                if (torch.vy > 0 && prevY <= dy - 4) {
+                    d.alive = false;
+                    torch.vy = STOMP_V; torch.grounded = false;
+                    game.bolts += STOMP_BOLTS;
+                    hooks.onStomp?.(game.bolts);
+                } else if (knock <= 0) {
                     knock = 0.35;
                     spill(2);
                 }
@@ -295,7 +381,32 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 if (x > VIEW.w || x + g.w < 0) continue;
                 if (g.bridged) { ctx.fillStyle = T.hole; ctx.fillRect(x, GROUND_Y + 3, g.w, VIEW.h); ctx.fillStyle = '#b5793a'; ctx.fillRect(x - 2, GROUND_Y, g.w + 4, 3); continue; }
                 ctx.fillStyle = T.hole; ctx.fillRect(x, GROUND_Y, g.w, VIEW.h - GROUND_Y);
+                if (T.lava) {
+                    // Lava: a dark crust edge and bright bubbles.
+                    ctx.fillStyle = '#8c1d0a'; ctx.fillRect(x, GROUND_Y, g.w, 6);
+                    ctx.fillStyle = '#ffd23f';
+                    for (let k = 0; k < g.w / 10; k++) ctx.fillRect(x + Math.floor(hash(k + g.x) * g.w), GROUND_Y + 10 + Math.floor((hash(k * 3 + g.x) * 30 + time * 6) % 30), 2, 2);
+                }
                 ctx.fillStyle = '#f2a65a'; ctx.fillRect(x - 2, GROUND_Y, 2, 4); ctx.fillRect(x + g.w, GROUND_Y, 2, 4);
+            }
+            for (const k of course.springs) {
+                const x = Math.floor(k.x - cam);
+                if (x > VIEW.w || x + k.w < 0) continue;
+                const squash = k.boing ? 3 : 0;
+                ctx.fillStyle = '#9aa5b1';
+                for (let i = 0; i < 3; i++) ctx.fillRect(x + 2, GROUND_Y - 3 - i * (3 - squash / 3), 12, 1);
+                ctx.fillStyle = '#4fd1ff'; ctx.fillRect(x, GROUND_Y - 12 + squash, k.w, 3);
+                ctx.fillStyle = '#1d2433'; ctx.fillRect(x, GROUND_Y - 1, k.w, 1);
+            }
+            for (const p of course.platforms) {
+                const x = Math.floor(p.x - cam);
+                if (p.gone || x > VIEW.w || x + p.w < 0) continue;
+                const y = Math.floor(platY(p));
+                ctx.fillStyle = p.amp ? '#5a4a5a' : '#7d6b7d'; ctx.fillRect(x, y, p.w, 8);
+                ctx.fillStyle = p.amp ? '#ff9a3c' : '#4fd1ff'; ctx.fillRect(x, y, p.w, 2);
+                ctx.fillStyle = '#2a2029';
+                for (let i = 6; i < p.w; i += 12) ctx.fillRect(x + i, y + 3, 2, 3);
+                if (!p.amp) { ctx.fillStyle = 'rgba(79,209,255,0.35)'; ctx.fillRect(x + 4, y + 8, p.w - 8, 2); }
             }
             for (const r of course.ramps) {
                 const x = Math.floor(r.x - cam);
@@ -322,6 +433,16 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 if (c.broken || x > VIEW.w || x < -16) continue;
                 for (let k = 0; k < (c.h || 16) / 16; k++) box(x, GROUND_Y - 16 * (k + 1));
             }
+            for (const d of course.drones) {
+                const x = Math.floor(d.x - cam);
+                if (!d.alive || x > VIEW.w || x < -16) continue;
+                const y = Math.floor(droneY(d));
+                ctx.fillStyle = '#9aa5b1'; ctx.fillRect(x - 2, y - 10, 20, 2);              // rotor
+                ctx.fillRect(x + 7, y - 8, 2, 2);
+                ctx.fillStyle = '#3b2170'; ctx.fillRect(x, y - 6, 16, 12);                 // body
+                ctx.fillStyle = '#e9edf5'; ctx.fillRect(x + 3, y - 3, 10, 5);
+                ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x + 6 + Math.round(Math.sin(time * 4) * 2), y - 2, 3, 3); // eye
+            }
             for (const b of course.bolts) {
                 const x = Math.floor(b.x - cam);
                 if (b.taken || x > VIEW.w || x < -8) continue;
@@ -339,8 +460,9 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                     // Boss stage: the drone drops a spiky scrap ball; the right word zaps it back up.
                     const y = GROUND_Y - 14 - g.lift;
                     if (y < -20) return;
-                    ctx.fillStyle = '#3b2170'; ctx.fillRect(x, y - 12, 18, 18);
-                    ctx.fillStyle = '#9aa5b1';
+                    const fire = boss.look === 'dragon'; // Scorch drops fireballs
+                    ctx.fillStyle = fire ? '#c0392b' : '#3b2170'; ctx.fillRect(x, y - 12, 18, 18);
+                    ctx.fillStyle = fire ? '#ff9a3c' : '#9aa5b1';
                     ctx.fillRect(x + 7, y - 18, 4, 6); ctx.fillRect(x + 7, y + 6, 4, 6); ctx.fillRect(x - 6, y - 5, 6, 4); ctx.fillRect(x + 18, y - 5, 6, 4);
                     ctx.fillStyle = g.open ? '#7CFC8A' : '#ff3b3b'; ctx.fillRect(x + 6, y - 6, 6, 6);
                     return;
@@ -356,12 +478,28 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             });
             if (boss && game.bossHp > 0) {
                 bossHit.t = Math.max(0, bossHit.t - 1 / 60);
-                const bx = 300 + Math.round(Math.sin(time * 1.3) * 18), by = 28 + Math.round(Math.sin(time * 2.1) * 6);
+                // Later phases move faster and further (Scorch, World 6).
+                const ph = game.bossPhase, sp = 1 + (ph - 1) * 0.6, reach = 18 + (ph - 1) * 14;
+                const bx = 296 + Math.round(Math.sin(time * 1.3 * sp) * reach), by = 28 + Math.round(Math.sin(time * 2.1 * sp) * 6);
+                const map = boss.look === 'dragon' ? DRAGON : BOSS;
+                const colors = boss.look === 'dragon' ? DRAGON_PHASES[Math.min(ph, DRAGON_PHASES.length) - 1] : BOSS_COLORS;
                 if (!(bossHit.t > 0 && Math.floor(time * 20) % 2)) {
-                    BOSS.forEach((row, r) => { for (let c = 0; c < row.length; c++) {
-                        const col = BOSS_COLORS[row[c]]; if (!col) continue;
+                    map.forEach((row, r) => { for (let c = 0; c < row.length; c++) {
+                        const col = colors[row[c]]; if (!col) continue;
                         ctx.fillStyle = col; ctx.fillRect(bx + c * 3, by + r * 3, 3, 3);
                     } });
+                }
+                if (boss.look === 'dragon' && ph > 1) {
+                    // Puffs of flame from the snout, more in phase 3.
+                    ctx.fillStyle = ph > 2 ? '#7fd4ff' : '#ff7a1a';
+                    for (let k = 0; k < ph * 2; k++) ctx.fillRect(bx + 27 + Math.floor(hash(k + Math.floor(time * 12)) * 8) - 4, by + 30 + k * 2, 2, 2);
+                }
+            }
+            if (T.embers) {
+                ctx.fillStyle = 'rgba(255,170,60,0.8)';
+                for (let i = 0; i < 30; i++) {
+                    const ex = (hash(i * 4.1) * VIEW.w - cam * 0.3 + Math.sin(time + i) * 6) % VIEW.w, ey = VIEW.h - (hash(i * 7.3) * VIEW.h + time * 22) % VIEW.h;
+                    ctx.fillRect(Math.floor((ex + VIEW.w) % VIEW.w), Math.floor(ey), 1, 1);
                 }
             }
             if (T.rain) {
@@ -430,7 +568,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     // but never behind the previous obstacle or an opened gate.
     function respawnX(g) {
         let x = g.x - RESPAWN_BACK;
-        for (const o of [...course.gaps, ...course.crates, ...course.ledges]) {
+        for (const o of [...course.gaps, ...course.crates, ...course.ledges, ...course.drones, ...course.springs]) {
             const end = o.x + (o.w || 16);
             if (o !== g && end < g.x && end + 24 > x) x = end + 24;
         }

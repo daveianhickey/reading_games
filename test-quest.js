@@ -20,8 +20,8 @@ const { WORD_BANK } = await import('./quest/wordbank.js');
 const { letterDiff } = await import('./quest/index.js');
 const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await import('./quest/run.js');
 const { rollCrate } = await import('./quest/rewards.js');
-const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP } = await import('./quest/level.js');
-const { createGame, RESPAWN_BACK } = await import('./quest/runner.js');
+const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
+const { createGame, RESPAWN_BACK, STOMP_BOLTS } = await import('./quest/runner.js');
 const { initTorchQuest } = await import('./quest/index.js');
 const { findItem } = await import('./phonics/curriculum.js');
 const d = await import('./stories/decodable.js');
@@ -67,17 +67,20 @@ await test('content: every item comes from the curriculum and is on the focus li
             assert.ok(findItem(item.id), `${item.id} is not a curriculum item`);
             assert.ok(d.FOCUS_WORDS.includes(item.word.toLowerCase()), `${item.word} is not a focus word`);
         } else {
-            assert.ok(d.FOCUS_GPC_IDS.includes(item.gpc), `${item.gpc} is not a focus GPC`);
+            assert.ok(d.FOCUS_GPC_IDS.includes(item.gpc) || d.AUTUMN2_QUEST_GPC_IDS.includes(item.gpc), `${item.gpc} is not a school sound`);
             assert.strictEqual(d.whyReadable(item.word), 'decodable', `${item.word} is not decodable`);
             assert.ok(d.findGpc(item.word, item.gpc), `${item.word} does not carry ${item.gpc}`);
         }
     }
 });
 
-await test('content: the five worlds cover every focus word and every focus sound', () => {
-    assert.strictEqual(WORLDS.length, 5);
+await test('content: the six worlds cover every focus word and sound, and World 6 the three Autumn 2 sounds', () => {
+    assert.strictEqual(WORLDS.length, 6);
     for (const w of WORLDS) assert.strictEqual(w.levels.length, 5, `${w.name} has 5 levels`);
-    assert.strictEqual(LEVELS.length, 30, '25 levels + 5 bosses');
+    assert.strictEqual(LEVELS.length, 36, '30 levels + 6 bosses');
+    const w6 = new Set(worldItems(5).map(i => i.gpc));
+    assert.deepStrictEqual([...w6].sort(), [...d.AUTUMN2_QUEST_GPC_IDS].sort(), 'World 6 practises exactly a-e, i-e, o-e');
+    for (const g of d.AUTUMN2_QUEST_GPC_IDS) assert.ok(worldItems(5).filter(i => i.gpc === g).length >= 8, `${g}: at least 8 words`);
     const words = new Set(ALL_ITEMS.filter(i => i.kind === 'tricky').map(i => i.word.toLowerCase()));
     assert.deepStrictEqual(d.FOCUS_WORDS.filter(w => !words.has(w)), [], 'focus words missing');
     const gpcs = new Set(ALL_ITEMS.filter(i => i.kind === 'gpc').map(i => i.gpc));
@@ -655,6 +658,140 @@ await test('terrain: one new thing per world, earlier ones kept', () => {
     assert.ok(stats[3].combos > 20, 'World 4: hole-then-box combos');
     assert.strictEqual(stats[3].ledges, 0);
     assert.ok(stats[4].ledges > 40 && stats[4].combos > 0 && stats[4].crates > stats[1].crates, 'World 5: raised ground, plus everything before');
+    // World 6 is the most intricate: three new things at once, and everything before.
+    const w6 = { springs: 0, chasms: 0, drones: 0 };
+    for (let wi = 0; wi < WORLDS.length; wi++) for (let seed = 1; seed <= 40; seed++) {
+        const c = buildCourse(seed, 8, 4, WORLDS[wi].obstacles);
+        const n = { springs: c.springs.length, chasms: c.gaps.filter(g => g.chasm).length, drones: c.drones.length };
+        if (wi < 5) assert.deepStrictEqual(n, { springs: 0, chasms: 0, drones: 0 }, `World ${wi + 1} has no World 6 terrain`);
+        else for (const k in n) w6[k] += n[k];
+    }
+    console.log(`   World 6 per 40 courses: springs ${w6.springs}, lava chasms ${w6.chasms}, drones ${w6.drones}, ledges ${stats[5].ledges}, combos ${stats[5].combos}`);
+    assert.ok(w6.springs > 20 && w6.chasms > 20 && w6.drones > 20 && stats[5].ledges > 20 && stats[5].combos > 0, 'World 6: springs, chasms, drones, plus everything before');
+});
+
+// A course with just one World 6 thing on it, gates open.
+function only(kind, seed = 1) {
+    const course = buildCourse(seed, 8, 4, WORLDS[5].obstacles);
+    const keep = { springs: [], platforms: [], drones: [], gaps: [] };
+    if (kind === 'spring') {
+        const sp = course.springs.find(k => k.x > 300);
+        keep.springs = [sp];
+        keep.platforms = course.platforms.filter(p => !p.amp && p.x > sp.x && p.x < sp.x + 400);
+    } else if (kind === 'chasm') {
+        const g = course.gaps.find(k => k.chasm && k.x > 300);
+        keep.gaps = [g];
+        keep.platforms = [g.stone];
+    } else keep.drones = [course.drones.find(d => d.x > 300)];
+    Object.assign(course, keep, { crates: [], ledges: [] });
+    course.gates.forEach(g => { g.open = true; });
+    return course;
+}
+
+await test('World 6: a spring launches him to the sky path; jumping across it earns bolts, dropping off is safe', () => {
+    for (const car of [false, true]) {
+        const course = only('spring');
+        const sp = course.springs[0];
+        let springs = 0, bumps = 0;
+        const game = createGame({ course, canvas: null, autoJump: true, hooks: { onSpring: () => springs++, onBump: () => bumps++ } });
+        game.setTurbo(car);
+        Object.assign(game.torch, { x: sp.x - 60 });
+        let onSky = new Set();
+        for (let i = 0; i < 120 * 6; i++) { game.step(1 / 120); if (game.platform && !game.platform.amp) onSky.add(game.platform); }
+        assert.strictEqual(springs, 1, 'the spring launched him');
+        assert.strictEqual(onSky.size, 3, `${car ? 'car' : 'robot'}: ran along all three sky platforms`);
+        assert.strictEqual(bumps, 0);
+        assert.ok(game.bolts >= 10, `collected the sky bolts (${game.bolts})`);
+    }
+    // No jumping: he lands on the first platform, runs off its end and drops safely to the floor.
+    const course = only('spring');
+    let bumps = 0;
+    const game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++ } });
+    Object.assign(game.torch, { x: course.springs[0].x - 40 });
+    let wasUp = false;
+    for (let i = 0; i < 120 * 4; i++) { game.step(1 / 120); if (game.torch.y === GROUND_Y - SKY_H) wasUp = true; }
+    assert.ok(wasUp && game.torch.y === GROUND_Y && bumps === 0, 'dropped back to the floor, no harm');
+});
+
+await test('World 6: a lava chasm is too wide for one robot jump; the bobbing stone makes it two hops; two falls lay a plank', () => {
+    for (const car of [false, true]) {
+        const course = only('chasm');
+        const g = course.gaps[0];
+        let falls = 0, rode = false;
+        const game = createGame({ course, canvas: null, autoJump: true, hooks: { onBump: () => falls++ } });
+        game.setTurbo(car);
+        Object.assign(game.torch, { x: g.x - 120 });
+        for (let i = 0; i < 120 * 4; i++) { game.step(1 / 120); if (game.platform === g.stone) rode = true; }
+        assert.ok(rode && falls === 0 && game.torch.x > g.x + g.w, `${car ? 'car' : 'robot'}: hopped on and off the stone`);
+    }
+    // Without the stone, the robot's best jump from the very edge lands in the lava. The Turbo car
+    // (earned by reading 3 in a row) is fast enough to leap it in one: that is its reward.
+    for (const car of [false, true]) {
+        const course = only('chasm');
+        const g = course.gaps[0];
+        course.platforms.length = 0;
+        let fell = 0;
+        const game = createGame({ course, canvas: null, hooks: { onBump: () => fell++ } });
+        game.setTurbo(car);
+        Object.assign(game.torch, { x: g.x + 2 });
+        game.jump();
+        for (let i = 0; i < 120 * 2 && !fell; i++) game.step(1 / 120);
+        assert.strictEqual(fell, car ? 0 : 1, car ? 'the Turbo car leaps a chasm in one' : 'one jump cannot cross a chasm');
+    }
+    // Walking in twice (no jumps): Clunk lays a plank and the stone goes.
+    const course = only('chasm');
+    const g = course.gaps[0];
+    let fell = 0;
+    const game = createGame({ course, canvas: null, hooks: { onBump: () => fell++ } });
+    Object.assign(game.torch, { x: g.x - 30 });
+    for (let i = 0; i < 120 * 8 && !g.bridged; i++) game.step(1 / 120);
+    assert.ok(fell === 2 && g.bridged, 'two falls and Clunk lays a plank');
+    assert.ok(g.stone.gone, 'the stone goes when the plank is down');
+    for (let i = 0; i < 120 * 3; i++) game.step(1 / 120);
+    assert.ok(game.torch.x > g.x + g.w && fell === 2, 'he walks across the plank');
+});
+
+await test('World 6: stomp a drone from above for bolts; walking into it only bounces him back', () => {
+    const course = only('drone');
+    const d = course.drones[0];
+    let bumps = 0, stomps = 0;
+    const game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++, onStomp: () => stomps++ } });
+    Object.assign(game.torch, { x: d.x - 40 });
+    for (let i = 0; i < 120; i++) game.step(1 / 120);
+    assert.ok(bumps >= 1 && game.torch.x < d.x && d.alive, 'running into it bounces him back');
+    // Drop onto it from above.
+    const g2 = createGame({ course, canvas: null, hooks: { onStomp: () => stomps++ } });
+    Object.assign(g2.torch, { x: d.x - 10, y: GROUND_Y - 40, vy: 0, grounded: false });
+    for (let i = 0; i < 60 && d.alive; i++) g2.step(1 / 120);
+    assert.ok(!d.alive && stomps === 1, 'stomped');
+    assert.ok(g2.torch.vy < 0, 'bounces off');
+    assert.ok(g2.bolts >= STOMP_BOLTS, 'stomping pays bolts');
+});
+
+await test('World 6: Scorch has three phases; the screen says when it changes and the fuse gets a little shorter', async () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    let clock = T0;
+    const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, bossMs: 900, autoStart: false, autoJump: true, rng: mulberry32(61), seed: 5, now: () => (clock += 1000) });
+    const li = LEVELS.findIndex(l => l.id === '6-boss');
+    assert.strictEqual(LEVELS[li].name, 'Scorch');
+    const { game, run } = quest.startLevel(li);
+    assert.strictEqual(run.total, 12);
+    const phases = [], msgs = [], fuses = [];
+    for (let n = 0; n < 9; n++) {
+        while (game.mode === 'run') game.step(1 / 120);
+        await sleep(3);
+        phases.push(game.bossPhase);
+        fuses.push(Number(/(\d+)ms/.exec(el.querySelector('.tq-fuse span').style.transition)?.[1]));
+        if (!el.querySelectorAll('.tq-plate').length) throw new Error(`no plates at ${n}: mode ${game.mode}, ${el.querySelector('.tq-msg')?.textContent}, hp ${game.bossHp}, ${run.status}`);
+        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        msgs.push(el.querySelector('.tq-msg').textContent);
+        await sleep(3);
+    }
+    assert.deepStrictEqual(phases, [1, 1, 1, 1, 2, 2, 2, 2, 3]);
+    assert.ok(/Phase 2/.test(msgs[3]) && /Phase 3/.test(msgs[7]), msgs.join(' | '));
+    assert.strictEqual(msgs.filter(t => /Phase/.test(t)).length, 2);
+    assert.deepStrictEqual([fuses[0], fuses[4], fuses[8]], [900, 846, 792], 'fuse: 9 s, then 6% and 12% shorter');
+    el.querySelector('.tq-x')?.click();
 });
 
 await test('terrain: raised ground must be jumped onto; he can run along it and drop off the end', () => {
@@ -686,7 +823,7 @@ await test('screens: map → words → level → gate → plates locked, then on
     const quest = initTorchQuest(el, [], () => { back = true; }, { lockMs: 30, feedbackMs: 20, autoStart: false, autoJump: true, rng: mulberry32(9), seed: 3 });
     assert.strictEqual(el.querySelectorAll('.tq-level').length, 6, 'world 1: 5 levels and a boss');
     assert.strictEqual(el.querySelectorAll('.tq-level[disabled]').length, 5);
-    assert.strictEqual(el.querySelectorAll('.tq-world.locked').length, 4, 'worlds 2–5 are locked');
+    assert.strictEqual(el.querySelectorAll('.tq-world.locked').length, 5, 'worlds 2–6 are locked');
     assert.ok(/Boss door/.test(el.textContent));
     el.querySelector('.tq-level').click();
     assert.strictEqual(el.querySelectorAll('.tq-word').length, LEVELS[0].items.length);

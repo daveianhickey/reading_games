@@ -14,10 +14,30 @@
 //            e.g. '[c]ycle in the [c]ity'. Only needed when automatic gap-finding gets it wrong.
 //   say      optional override for what speech synthesis says
 //   audio    optional path to a recorded clip (played instead of speech synthesis)
+//   sound    (word) optional: the id of the GPC this picture word practises (e.g. 'a-e' for cake).
+//            Words with a sound are decodable example words for the read-and-write games
+//            (Dragon Hatch, Bifrost Bridge, Bot Lab), not tricky words.
 
 const gpc = (grapheme, phrase, emoji, extra = {}) => ({ id: grapheme, kind: 'gpc', grapheme, phrase, emoji, ...extra });
 const tracker = (id, grapheme, example, emoji) => ({ id, kind: 'gpc', grapheme, example, emoji });
-const word = (w, emoji, clue) => ({ id: `w-${w.toLowerCase()}`, kind: 'word', word: w, emoji, clue });
+const word = (w, emoji, clue, extra = {}) => ({ id: `w-${w.toLowerCase()}`, kind: 'word', word: w, emoji, clue, ...extra });
+// A picture word that practises one sound (gpc id), e.g. sounded('cake', '🎂', 'a birthday ___', 'a-e').
+const sounded = (w, emoji, clue, sound) => word(w, emoji, clue, { sound });
+
+// Phase 5 sounds that the school lists in more than one term. Each is defined once and re-listed
+// (the same object) by every term that has it. Catchphrases follow the newest school sheet (Autumn 2).
+const WH = gpc('wh', 'whip with the whisk', '🥣');
+const PH = gpc('ph', 'photo on the phone', '📱');
+const EW = gpc('ew', 'the crew flew', '✈️');
+const OE = gpc('oe', 'tiptoe past the doe', '🩰');
+const AU = gpc('au', 'pause the launch', '🚀');
+const EY = gpc('ey', 'use money to buy honey', '🍯');
+const A_E = gpc('a-e', 'cake by the lake', '🎂', { split: true });
+const E_E = gpc('e-e', 'the athlete competes', '🏃', { split: true });
+const I_E = gpc('i-e', 'time to shine', '✨', { split: true });
+const O_E = gpc('o-e', 'note in the envelope', '✉️', { split: true });
+const U_E = gpc('u-e', 'tune on a flute', '🎵', { split: true });
+const SOFT_C = gpc('c', 'cycle through the city', '🚲', { gaps: '[c]ycle through the [c]ity' });
 
 export const TERMS = [
     {
@@ -38,13 +58,13 @@ export const TERMS = [
                     gpc('ir', 'a quirky shirt', '👕'),
                     gpc('ue', 'true the sky is blue', '🌤️'),
                     gpc('aw', 'fawn on the lawn', '🦌'),
-                    gpc('wh', 'whip with a whisk', '🥣'),
-                    gpc('ph', 'photo on a phone', '📱'),
-                    gpc('ew', 'the crew flew', '✈️'),
-                    gpc('oe', 'tiptoe past the doe', '🩰'),
-                    gpc('au', 'pause the launch', '🚀'),
-                    gpc('ey', 'use money to buy honey', '🍯'),
-                    gpc('a-e', 'cake by the lake', '🎂', { split: true })
+                    WH,
+                    PH,
+                    EW,
+                    OE,
+                    AU,
+                    EY,
+                    A_E
                 ]
             },
             {
@@ -52,11 +72,11 @@ export const TERMS = [
                 title: 'New sounds',
                 subtitle: 'Split digraphs & soft c',
                 items: [
-                    gpc('e-e', 'the athletes compete', '🏃', { split: true }),
-                    gpc('i-e', 'time to shine', '✨', { split: true }),
-                    gpc('o-e', 'note in an envelope', '✉️', { split: true }),
-                    gpc('u-e', 'tune on a flute', '🎵', { split: true }),
-                    gpc('c', 'cycle in the city', '🚲', { gaps: '[c]ycle in the [c]ity' })
+                    E_E,
+                    I_E,
+                    O_E,
+                    U_E,
+                    SOFT_C
                 ]
             },
             {
@@ -114,6 +134,113 @@ export const TERMS = [
                     word('pull', '🚪', 'push and ___'),
                     word('is', '☀️', 'it ___ hot'),
                     word('as', '🏎️', 'as fast ___ a car')
+                ]
+            }
+        ]
+    },
+    {
+        id: 'y1-autumn-2',
+        title: 'Year 1 · Autumn 2',
+        doc: 'docs/curriculum/year1-autumn-term-2.md',
+        sets: [
+            {
+                id: 'y1a2-sounds',
+                title: 'Autumn 2 sounds',
+                subtitle: 'Phase 5 sounds, with y and al new',
+                items: [
+                    WH, PH, EW, OE, AU, EY, A_E, E_E, I_E, O_E, U_E, SOFT_C,
+                    gpc('y', 'a lovely baby', '👶', { id: 'y-baby' }),
+                    gpc('al', 'walk along the wall', '🚶', { gaps: 'w[al]k along the w[al]l' })
+                ]
+            },
+            {
+                id: 'y1a2-magic-e',
+                title: 'Magic e words',
+                subtitle: 'a-e, e-e, i-e, o-e, u-e picture words',
+                items: [
+                    sounded('cake', '🎂', 'a birthday ___', 'a-e'),
+                    sounded('snake', '🐍', 'a long green ___', 'a-e'),
+                    sounded('plane', '✈️', 'fly in a ___', 'a-e'),
+                    sounded('wave', '🌊', 'surf on a ___', 'a-e'),
+                    sounded('grapes', '🍇', 'a bunch of ___', 'a-e'),
+                    sounded('game', '🕹️', 'play a ___', 'a-e'),
+                    sounded('athlete', '🏃', 'the ___ runs fast', 'e-e'),
+                    sounded('trapeze', '🎪', 'swing on the ___', 'e-e'),
+                    sounded('centipede', '🐛', 'a ___ has lots of legs', 'e-e'),
+                    sounded('kite', '🪁', 'fly a ___', 'i-e'),
+                    sounded('bike', '🚲', 'ride a ___', 'i-e'),
+                    sounded('slide', '🛝', 'go down the ___', 'i-e'),
+                    sounded('smile', '😁', 'a big ___', 'i-e'),
+                    sounded('five', '🖐️', 'I am ___', 'i-e'),
+                    sounded('crocodile', '🐊', 'a snappy ___', 'i-e'),
+                    sounded('bone', '🦴', 'a dog with a ___', 'o-e'),
+                    sounded('rope', '🪢', 'climb the ___', 'o-e'),
+                    sounded('rose', '🌹', 'a red ___', 'o-e'),
+                    sounded('globe', '🌍', 'spin the ___', 'o-e'),
+                    sounded('cone', '🍦', 'an ice cream ___', 'o-e'),
+                    sounded('note', '📝', 'write a ___', 'o-e'),
+                    sounded('flute', '🪈', 'play the ___', 'u-e'),
+                    sounded('cube', '🧊', 'an ice ___', 'u-e'),
+                    sounded('tune', '🎵', 'hum a ___', 'u-e'),
+                    sounded('tube', '🧪', 'a test ___', 'u-e')
+                ]
+            },
+            {
+                id: 'y1a2-norse',
+                title: 'wh ph ew oe au ey words',
+                subtitle: 'Picture words (whale, phone, stew…)',
+                items: [
+                    sounded('whale', '🐋', 'a big blue ___', 'wh'),
+                    sounded('wheel', '🛞', 'a ___ on a car', 'wh'),
+                    sounded('whisk', '🥣', 'mix it with a ___', 'wh'),
+                    sounded('phone', '📱', 'ring on the ___', 'ph'),
+                    sounded('photo', '📷', 'take a ___', 'ph'),
+                    sounded('dolphin', '🐬', 'a ___ jumps in the sea', 'ph'),
+                    sounded('trophy', '🏆', 'win a ___', 'ph'),
+                    sounded('graph', '📈', 'draw a ___', 'ph'),
+                    sounded('stew', '🍲', 'a hot bowl of ___', 'ew'),
+                    sounded('screw', '🔩', 'turn the ___', 'ew'),
+                    sounded('newt', '🦎', 'a ___ in the pond', 'ew'),
+                    sounded('jewel', '💎', 'a shiny red ___', 'ew'),
+                    sounded('news', '📰', 'read the ___', 'ew'),
+                    sounded('toe', '🦶', 'wiggle your big ___', 'oe'),
+                    sounded('doe', '🦌', 'a ___ in the woods', 'oe'),
+                    sounded('tiptoe', '🩰', '___ past the doe', 'oe'),
+                    sounded('launch', '🚀', '___ the rocket', 'au'),
+                    sounded('sauce', '🥫', 'pasta with ___', 'au'),
+                    sounded('astronaut', '🧑‍🚀', 'an ___ in space', 'au'),
+                    sounded('key', '🔑', 'lock it with a ___', 'ey'),
+                    sounded('monkey', '🐒', 'a ___ in a tree', 'ey'),
+                    sounded('donkey', '🫏', 'ride the ___', 'ey'),
+                    sounded('money', '💰', 'a pot of ___', 'ey'),
+                    sounded('honey', '🍯', 'bees make ___', 'ey'),
+                    sounded('turkey', '🦃', 'a ___ on the farm', 'ey')
+                ]
+            },
+            {
+                id: 'y1a2-soft-c-y-al',
+                title: 'c y al words',
+                subtitle: 'Picture words (city, baby, walk…)',
+                items: [
+                    sounded('city', '🏙️', 'a big busy ___', 'c'),
+                    sounded('rice', '🍚', 'a bowl of ___', 'c'),
+                    sounded('mice', '🐁', 'three little ___', 'c'),
+                    sounded('pencil', '✏️', 'draw with a ___', 'c'),
+                    sounded('circle', '⭕', 'draw a ___', 'c'),
+                    sounded('face', '🙂', 'a happy ___', 'c'),
+                    sounded('princess', '👸', 'the ___ in the castle', 'c'),
+                    sounded('baby', '👶', 'a ___ in a pram', 'y-baby'),
+                    sounded('puppy', '🐶', 'a ___ wags its tail', 'y-baby'),
+                    sounded('bunny', '🐰', 'a fluffy ___', 'y-baby'),
+                    sounded('teddy', '🧸', 'hug your ___', 'y-baby'),
+                    sounded('pony', '🐴', 'ride a ___', 'y-baby'),
+                    sounded('lolly', '🍭', 'lick a ___', 'y-baby'),
+                    sounded('fairy', '🧚', 'a ___ with wings', 'y-baby'),
+                    sounded('walk', '🚶', 'go for a ___', 'al'),
+                    sounded('talk', '🗣️', 'we ___ and chat', 'al'),
+                    sounded('chalk', '🖍️', 'draw with ___', 'al'),
+                    sounded('stalk', '🌱', 'a bean ___', 'al'),
+                    sounded('wall', '🧱', 'a brick ___', 'al')
                 ]
             }
         ]
@@ -217,8 +344,9 @@ export function allSets(words = []) {
     return sets;
 }
 
+// Every item once. A term may re-list an earlier term's item (the same object): it counts once.
 export function allItems(words = []) {
-    return allSets(words).flatMap(s => s.items);
+    return [...new Set(allSets(words).flatMap(s => s.items))];
 }
 
 export function findItem(id, words = []) {

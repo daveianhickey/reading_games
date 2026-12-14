@@ -10,7 +10,10 @@ const YEAR1_GAMES = [
   { id: 'rocket-bay', load: () => import('./games/year1/rocket-bay.js'), init: 'initRocketBay', icon: '🚀', name: 'Rocket Bay', blurb: 'Build a rocket and blast off!', color: '#3867d6' },
   { id: 'bot-snap', load: () => import('./games/year1/bot-snap.js'), init: 'initBotSnap', icon: '🤖', name: 'Bot Snap', blurb: 'SNAP the words to fix the robot!', color: '#20bf6b' },
   { id: 'mech', load: () => import('./games/year1/mech-builder.js'), init: 'initMechBuilder', icon: '🦾', name: 'Mech Builder', blurb: 'Forge armour for your mech!', color: '#c0392b' },
-  { id: 'goat-boat', load: () => import('./games/year1/goat-boat.js'), init: 'initGoatBoat', icon: '🐐', name: 'Goat Boat', blurb: "Read and write 'oa' words to sail to the castle!", color: '#0984e3' }
+  { id: 'goat-boat', load: () => import('./games/year1/goat-boat.js'), init: 'initGoatBoat', icon: '🐐', name: 'Goat Boat', blurb: "Read and write 'oa' words to sail to the castle!", color: '#0984e3' },
+  { id: 'dragon-hatch', load: () => import('./games/year1/dragon-hatch.js'), init: 'initDragonHatch', icon: '🐉', name: 'Dragon Hatch', blurb: 'Read and write magic e words to hatch a dragon!', color: '#d63031' },
+  { id: 'bifrost-bridge', load: () => import('./games/year1/bifrost-bridge.js'), init: 'initBifrostBridge', icon: '🌈', name: 'Bifrost Bridge', blurb: 'Light the Viking rainbow bridge with wh, ph, ew, oe, au, ey words!', color: '#0652a3' },
+  { id: 'bot-lab', load: () => import('./games/year1/bot-lab.js'), init: 'initBotLab', icon: '🤖', name: 'Bot Lab', blurb: 'Build a robot with c, y and al words!', color: '#00897b' }
 ];
 
 // App State
