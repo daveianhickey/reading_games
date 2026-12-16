@@ -140,6 +140,14 @@ like `AUTUMN2_QUEST_GPC_IDS`) and run `npm test`, which checks every word, cover
 the focus list and the guessing odds. Never renumber a level id: they are saved progress.
 `QUICK=1 node test-quest.js` skips the slow guessing simulation while editing.
 
+## Saved progress and backups
+
+Everything is saved in the browser's `localStorage` (this browser on this device only).
+`backup.js` lets a grown-up save it all to a JSON file and load it back, from the
+“Grown-ups: keep progress safe” box at the bottom of the hub, and asks the browser to keep the
+data (`navigator.storage.persist`). A backup holds every key starting `y1` plus `readingWords`,
+so **name any new saved key `y1Something`** or it won't be backed up. Tests are in `test-year1.js`.
+
 Game module contract: `init<Name>(container, words, onBack)`. The game is registered in
 `YEAR1_GAMES` in `main.js`.
 

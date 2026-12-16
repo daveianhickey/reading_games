@@ -3,6 +3,7 @@ import { renderSelector } from './phonics/selector.js';
 import { getSelectedItems } from './phonics/practice.js';
 import { label } from './phonics/curriculum.js';
 import { getStickers } from './phonics/engine.js';
+import { downloadBackup, readBackup, restoreBackup, lastBackupAt, requestPersistentStorage } from './backup.js';
 
 // Year 1 phonics games (see docs/year1-game-design-guidelines.md). They don't need typed words.
 const YEAR1_GAMES = [
@@ -21,6 +22,7 @@ let appContainer;
 
 function initApp() {
   appContainer = document.querySelector('#app');
+  requestPersistentStorage();
   renderScreen();
 }
 
@@ -137,9 +139,11 @@ function renderGameHub() {
     </div>
 
     ${words.length >= 3 ? renderYear1Section() : ''}
+    ${renderBackupSection()}
   `;
 
   setupYear1Listeners();
+  setupBackupListeners();
 
   document.getElementById('edit-words-btn').addEventListener('click', () => {
     // Clear words internally to force setup render but preserve input values
@@ -253,6 +257,53 @@ function setupYear1Listeners() {
   });
   document.querySelectorAll('.year1-card').forEach(card => {
     card.addEventListener('click', () => startYear1Game(YEAR1_GAMES.find(g => g.id === card.dataset.game)));
+  });
+}
+
+// Grown-ups: save all progress to a file, or load it back (see backup.js).
+function renderBackupSection() {
+  const last = lastBackupAt();
+  const when = last ? new Date(last).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'never';
+  return `
+    <section class="glass-card" id="backup-section" style="margin: 3rem auto 1rem; max-width: 700px; padding: 1.2rem 1.5rem; text-align: center;">
+      <h2 style="font-size: 1.4rem; margin: 0 0 0.4rem;">Grown-ups: keep progress safe</h2>
+      <p style="margin: 0 0 1rem; font-weight: 600;">
+        Progress (Torch Quest, stories, stickers, words) is saved in this browser only.
+        Save a backup file now and then, and load it here if progress is ever lost or you change device.
+      </p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <button class="btn" id="backup-save-btn" style="font-size: 1rem; padding: 0.6rem 1.5rem;">Save backup 💾</button>
+        <button class="btn btn-secondary" id="backup-load-btn" style="font-size: 1rem; padding: 0.6rem 1.5rem;">Load backup 📂</button>
+        <input type="file" id="backup-file" accept=".json,application/json" style="display: none;">
+      </div>
+      <p id="backup-status" role="status" style="margin: 0.8rem 0 0; font-weight: 700;">Last backup: ${when}</p>
+    </section>
+  `;
+}
+
+function setupBackupListeners() {
+  const status = document.getElementById('backup-status');
+  const fileInput = document.getElementById('backup-file');
+  document.getElementById('backup-save-btn').addEventListener('click', () => {
+    downloadBackup();
+    status.textContent = 'Backup saved to your downloads. Keep it somewhere safe.';
+  });
+  document.getElementById('backup-load-btn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+    try {
+      const backup = readBackup(await file.text());
+      const saved = new Date(backup.saved).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      if (!confirm(`Load the backup saved on ${saved}?\n\nThis replaces all progress on this device with the backup's.`)) return;
+      restoreBackup(backup);
+      words = JSON.parse(localStorage.getItem('readingWords')) || [];
+      renderGameHub();
+      document.getElementById('backup-status').textContent = `Progress loaded from the backup saved on ${saved}.`;
+    } catch (e) {
+      status.textContent = e.message;
+    }
   });
 }
 

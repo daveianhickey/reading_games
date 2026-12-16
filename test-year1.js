@@ -566,5 +566,74 @@ for (const name of Object.keys(RW_GAMES)) {
     });
 }
 
+const backup = await import('./backup.js');
+
+await test('backup: saves every progress key (Torch Quest, stories, stickers, words) and nothing else', () => {
+    localStorage.setItem('y1Quest', JSON.stringify({ items: { 'w-said': { tier: 2 } }, levels: { 'w1-1': { stars: 3 } }, bolts: 40 }));
+    localStorage.setItem('y1Stories', JSON.stringify({ torch: { done: true } }));
+    localStorage.setItem('y1Stickers', JSON.stringify(['🚀']));
+    localStorage.setItem('readingWords', JSON.stringify(['cat', 'dog', 'sun']));
+    localStorage.setItem('someOtherSite', 'x');
+    localStorage.setItem(backup.LAST_BACKUP_KEY, '123');
+    const b = backup.makeBackup(localStorage, Date.UTC(2026, 11, 16));
+    assert.strictEqual(b.app, 'reading-games');
+    assert.strictEqual(b.saved, '2026-12-16T00:00:00.000Z');
+    assert.deepStrictEqual(Object.keys(b.data), ['readingWords', 'y1Quest', 'y1Stickers', 'y1Stories']);
+    assert.strictEqual(backup.backupFileName(Date.UTC(2026, 11, 16, 12)), 'reading-games-backup-2026-12-16.json');
+});
+
+await test('backup: restoring brings back exactly the saved progress, and removes progress made since', () => {
+    localStorage.setItem('y1Quest', JSON.stringify({ items: {}, levels: { 'w1-1': { stars: 2 } }, bolts: 12 }));
+    localStorage.setItem('readingWords', JSON.stringify(['cat', 'dog', 'sun']));
+    const text = JSON.stringify(backup.makeBackup());
+    localStorage.clear(); // e.g. site data cleared
+    localStorage.setItem('y1Stickers', JSON.stringify(['🌟'])); // played a bit afterwards
+    localStorage.setItem('unrelated', 'keep');
+    backup.restoreBackup(backup.readBackup(text));
+    assert.deepStrictEqual(JSON.parse(localStorage.getItem('y1Quest')).levels, { 'w1-1': { stars: 2 } });
+    assert.deepStrictEqual(JSON.parse(localStorage.getItem('readingWords')), ['cat', 'dog', 'sun']);
+    assert.strictEqual(localStorage.getItem('y1Stickers'), null);
+    assert.strictEqual(localStorage.getItem('unrelated'), 'keep');
+});
+
+await test('backup: a wrong, damaged or newer file is refused before anything changes', () => {
+    localStorage.setItem('y1Quest', '{"bolts":5}');
+    assert.throws(() => backup.readBackup('not json'), /isn't a Reading Games backup/);
+    assert.throws(() => backup.readBackup('{"app":"other","version":1,"data":{}}'), /isn't a Reading Games backup/);
+    assert.throws(() => backup.readBackup('{"app":"reading-games","version":99,"data":{}}'), /newer version/);
+    assert.throws(() => backup.readBackup('{"app":"reading-games","version":1,"data":{"evil":"1"}}'), /damaged/);
+    assert.throws(() => backup.readBackup('{"app":"reading-games","version":1,"data":{"y1Quest":"{broken"}}'), /damaged/);
+    assert.strictEqual(localStorage.getItem('y1Quest'), '{"bolts":5}');
+});
+
+await test('backup: if the browser refuses to save, the old progress is put back', () => {
+    localStorage.setItem('y1Quest', '{"bolts":5}');
+    const b = { app: 'reading-games', version: 1, data: { y1Quest: '{"bolts":9}', y1Stories: '{}' } };
+    const real = Object.getPrototypeOf(localStorage).setItem;
+    let calls = 0;
+    Object.getPrototypeOf(localStorage).setItem = function (k, v) {
+        if (++calls === 2) throw new Error('QuotaExceededError');
+        return real.call(this, k, v);
+    };
+    try {
+        assert.throws(() => backup.restoreBackup(b), /Your progress hasn't changed/);
+    } finally {
+        Object.getPrototypeOf(localStorage).setItem = real;
+    }
+    assert.strictEqual(localStorage.getItem('y1Quest'), '{"bolts":5}');
+    assert.strictEqual(localStorage.getItem('y1Stories'), null);
+});
+
+await test('backup: asks the browser to keep the data, and copes when it cannot', async () => {
+    let asked = 0;
+    assert.strictEqual(await backup.requestPersistentStorage({ storage: { persisted: async () => false, persist: async () => { asked++; return true; } } }), true);
+    assert.strictEqual(asked, 1);
+    assert.strictEqual(await backup.requestPersistentStorage({ storage: { persisted: async () => true, persist: async () => { asked++; return true; } } }), true);
+    assert.strictEqual(asked, 1, 'not asked again once granted');
+    assert.strictEqual(await backup.requestPersistentStorage({}), false);
+    assert.strictEqual(await backup.requestPersistentStorage(null), false);
+    assert.strictEqual(await backup.requestPersistentStorage({ storage: { persist: async () => { throw new Error('no'); } } }), false);
+});
+
 console.log(failures ? `\n${failures} test(s) failed` : '\nAll Year 1 tests passed');
 process.exit(failures ? 1 : 0);
