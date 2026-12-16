@@ -1,7 +1,7 @@
 # reading_games – project context
 
 Reading games for young children, built with vanilla JS + Vite (no framework).
-`index.html` → `main.js` (hub + parent word setup) → games loaded on demand.
+`index.html` → `main.js` (hub, always the opening screen; parent word setup opens from the word games) → games loaded on demand.
 
 ## Three strands
 
@@ -58,7 +58,6 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `phonics/practice.js` | Educational layer: saved selection (`y1Selection`), `buildPool` (selection → game targets, falls back to game defaults), distractors, target sequencing, progress (`y1Progress`). |
 | `phonics/engine.js` | Engagement layer: `createShell` (top bar, pips, 🔊, hints, reward overlay, timer cleanup), speech (`say`/`sayItem`), Web Audio `sfx`, particles, drag-and-drop, sticker collection. |
 | `phonics/selector.js` | “What shall we practise?” picker. |
-| `games/year1/iron-rig.js` | Game 1 – memory snap, Phase 2/3 GPCs. |
 | `games/year1/rocket-bay.js` | Game 2 – catchphrase → pod, split digraphs + HRSWs. |
 | `games/year1/bot-snap.js` | Game 3 – conveyor snap, spelling words. |
 | `games/year1/orbit-defense.js` | Game 4 – shield ring, Phase 5 alternative spellings. Removed from the hub (`YEAR1_GAMES`); file and tests kept. |

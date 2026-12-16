@@ -56,7 +56,8 @@ collection) plus each game’s own theme code.
 
 ## The Games
 
-### Game 1 – “Iron Rig: Power-Up!” (Transformers / Gym) — `games/year1/iron-rig.js`
+### Game 1 – “Iron Rig: Power-Up!” (Transformers / Gym) — removed
+*Removed from the app (December 2026); the spec is kept for reference.*
 - **Loop:** match grapheme cards to power up a robot before it lifts a barbell.
 - **Content (default):** Phase 2/3 GPC review (ck, qu, ch, th, ng, nk, …).
 - **Mechanic:** memory snap with 6 face-down energy cards (3 pairs). Cards are

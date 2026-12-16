@@ -15,7 +15,6 @@ const practice = await import('./phonics/practice.js');
 const { renderSelector } = await import('./phonics/selector.js');
 const { initMemoryMatch } = await import('./games/memory-match.js');
 const games = {
-    ironRig: (await import('./games/year1/iron-rig.js')).initIronRig,
     rocketBay: (await import('./games/year1/rocket-bay.js')).initRocketBay,
     botSnap: (await import('./games/year1/bot-snap.js')).initBotSnap,
     orbit: (await import('./games/year1/orbit-defense.js')).initOrbitDefense,
@@ -217,20 +216,6 @@ for (const [name, init] of Object.entries(games)) {
         await sleep(50);
     });
 }
-
-await test('ironRig: matching a pair fills a pip and records progress', async () => {
-    const c = container();
-    games.ironRig(c, [], () => {});
-    await sleep(2900); // face-up preview
-    const cards = [...c.querySelectorAll('.rig-card')];
-    const first = cards[0];
-    const twin = cards.find(x => x !== first && x.querySelector('b').textContent === first.querySelector('b').textContent);
-    first.click();
-    twin.click();
-    assert.strictEqual(c.querySelectorAll('.y1-pip.on').length, 1);
-    assert.strictEqual(Object.keys(practice.getProgress()).length, 1);
-    c.querySelector('.y1-back').click();
-});
 
 await test('rocketBay: a wrong pod is dimmed, never penalised', async () => {
     const c = container();

@@ -30,7 +30,7 @@ Design rules: `docs/year1-game-design-guidelines.md`. Content: `docs/curriculum/
 ## 2. Feature Breakdown
 - Practice selector (`phonics/selector.js`): choose sounds/words; the choice persists and every game uses it.
 - Shared engine (`phonics/engine.js`): shell, speech, sfx, hints, rewards, stickers.
-- Games: Iron Rig, Rocket Bay, Bot Snap, Orbit Defender, Mech Builder (`games/year1/`).
+- Games: Rocket Bay, Bot Snap, Orbit Defender, Mech Builder (`games/year1/`).
 
 ## 3. State Schema (localStorage)
 - `y1Selection`: `string[]` of item ids
