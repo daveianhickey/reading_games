@@ -6,7 +6,6 @@ import { getStickers } from './phonics/engine.js';
 
 // Year 1 phonics games (see docs/year1-game-design-guidelines.md). They don't need typed words.
 const YEAR1_GAMES = [
-  { id: 'iron-rig', load: () => import('./games/year1/iron-rig.js'), init: 'initIronRig', icon: '🏋️', name: 'Iron Rig', blurb: 'Match sounds to power up the robot!', color: '#E67E22' },
   { id: 'rocket-bay', load: () => import('./games/year1/rocket-bay.js'), init: 'initRocketBay', icon: '🚀', name: 'Rocket Bay', blurb: 'Build a rocket and blast off!', color: '#3867d6' },
   { id: 'bot-snap', load: () => import('./games/year1/bot-snap.js'), init: 'initBotSnap', icon: '🤖', name: 'Bot Snap', blurb: 'SNAP the words to fix the robot!', color: '#20bf6b' },
   { id: 'mech', load: () => import('./games/year1/mech-builder.js'), init: 'initMechBuilder', icon: '🦾', name: 'Mech Builder', blurb: 'Forge armour for your mech!', color: '#c0392b' },
@@ -25,12 +24,10 @@ function initApp() {
   renderScreen();
 }
 
+// The hub is always the opening screen. Word entry is only for the word games
+// (Bubble Pop, Memory Match, Rocket Race) and opens from their cards or the Edit button.
 function renderScreen() {
-  if (words.length < 3 && localStorage.getItem('skipWordSetup') !== '1') {
-    renderParentSetup();
-  } else {
-    renderGameHub();
-  }
+  renderGameHub();
 }
 
 function renderParentSetup() {
@@ -38,7 +35,7 @@ function renderParentSetup() {
     <div class="glass-card" style="max-width: 600px; margin: 2rem auto; animation: popIn 0.5s ease-out;">
       <h1 class="title-bounce">Fun Words!</h1>
       <p style="text-align: center; font-size: 1.2rem; margin-bottom: 2rem; font-weight: 600;">
-        Parents: Enter 3 to 10 words for your child to learn and play with!
+        Parents: Enter 3 to 10 words for Bubble Pop, Memory Match and Rocket Race!
       </p>
       
       <div id="word-list" style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
@@ -58,7 +55,7 @@ function renderParentSetup() {
         <button class="btn" id="save-words-btn">Start Playing! 🚀</button>
       </div>
       <div style="text-align: center; margin-top: 1.5rem;">
-        <button class="btn btn-secondary" id="year1-skip-btn" style="font-size: 1rem;">Year 1 Phonics games →</button>
+        <button class="btn btn-secondary" id="setup-back-btn" style="font-size: 1rem;">← Back to games</button>
       </div>
     </div>
   `;
@@ -70,10 +67,7 @@ function setupParentEventListeners() {
    const inputs = document.querySelectorAll('.word-input');
    const addBtn = document.getElementById('add-word-btn');
    const saveBtn = document.getElementById('save-words-btn');
-   document.getElementById('year1-skip-btn').addEventListener('click', () => {
-     localStorage.setItem('skipWordSetup', '1');
-     renderGameHub();
-   });
+   document.getElementById('setup-back-btn').addEventListener('click', () => renderGameHub());
 
    let visibleCount = Math.max(3, words.length + (words.length < 10 ? 1 : 0));
 
