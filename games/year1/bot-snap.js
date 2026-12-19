@@ -4,7 +4,8 @@ import { buildPool, pickDistractors, targetSequence, recordResult, shuffle } fro
 import { createShell, sayItem, say, sfx, wiggle, burstAt, glow, pick, animate } from '../../phonics/engine.js';
 
 const SNAPS = 4;
-const DEFAULTS = ['w-the', 'w-to', 'w-no', 'w-go', 'w-put', 'w-into', 'w-of', 'w-pull', 'w-is', 'w-as'];
+// Starter set: words on the latest school gap sheet (docs/curriculum/year1-focus-dec-2026.md).
+const DEFAULTS = ['w-they', 'w-were', 'w-have', 'w-some', 'w-come', 'w-your', 'w-would', 'w-could', 'w-what', 'w-want'];
 const FINALES = [
     { id: 'dance', face: '😎', text: 'Robot breakdance!' },
     { id: 'car', face: '🏎️', text: 'Hover-car mode!' },

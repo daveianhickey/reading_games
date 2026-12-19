@@ -4,7 +4,8 @@ import { buildPool, pickDistractors, targetSequence, shuffle, recordResult } fro
 import { createShell, sayItem, say, sfx, wiggle, burstAt, glow, pick, animate, makeDraggable } from '../../phonics/engine.js';
 
 const PARTS = 4;
-const DEFAULTS = ['a-e', 'e-e', 'i-e', 'o-e', 'u-e', 'w-house', 'w-mouse', 'w-water', 'w-want', 'w-very'];
+// Starter set: sounds and words on the latest school gap sheet (docs/curriculum/year1-focus-dec-2026.md).
+const DEFAULTS = ['ay', 'ir', 'ie', 'i-e', 'o-e', 'w-house', 'w-mouse', 'w-water', 'w-want', 'w-could'];
 const DESTINATIONS = [
     { id: 'moon', emoji: '🌕', text: 'To the Moon!' },
     { id: 'mars', emoji: '🔴', text: 'Off to Mars!' },

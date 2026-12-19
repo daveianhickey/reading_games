@@ -1,5 +1,9 @@
 # Year 1 Focus List – Weak Spots (from school, PhonicsTracker)
 
+> **History (Autumn 2026).** Replaced by the December sheets in
+> `year1-focus-dec-2026.md`. Kept because the Robot Stories and Torch Quest Worlds 1–5 are built
+> on this list (`FOCUS_GPC_IDS` / `FOCUS_WORDS`).
+
 Source: two PhonicsTracker print-outs from school, showing the sounds and words the
 learner is **not yet secure with**. Everything not on these sheets is treated as secure.
 These are the **priority targets** for the Robot Stories (`docs/robot-stories-design.md`)

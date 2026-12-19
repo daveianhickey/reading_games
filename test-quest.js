@@ -289,6 +289,20 @@ await test('mastery: words go rusty after a week away and are picked first', () 
     assert.ok(picked.some(i => i.id === 'w-go'), 'rusty word is in the review slots');
 });
 
+await test('mastery: review prefers words on the latest school gap sheet when they are as weak', () => {
+    // Level 3-1 reviews Worlds 1–2, where most words are now secure: all fresh, so the gap words win.
+    assert.ok(m.onSchoolGapSheet({ kind: 'tricky', word: 'they' }) && !m.onSchoolGapSheet({ kind: 'tricky', word: 'the' }));
+    assert.ok(m.onSchoolGapSheet({ kind: 'gpc', gpc: 'ai' }) && !m.onSchoolGapSheet({ kind: 'gpc', gpc: 'ch' }));
+    const li = LEVELS.findIndex(l => l.id === '3-1');
+    for (let seed = 1; seed <= 20; seed++) {
+        const picked = m.pickGateItems(li, fresh(), mulberry32(seed), T0);
+        const own = new Set(LEVELS[li].items.map(i => i.id));
+        const review = picked.filter(i => !own.has(i.id));
+        assert.strictEqual(review.length, 3);
+        assert.ok(review.every(m.onSchoolGapSheet), `seed ${seed}: ${review.map(i => i.word)}`);
+    }
+});
+
 await test('mastery: a level has 8 gates, every new word, 3 review words; a boss tests its world', () => {
     for (let li = 0; li < LEVELS.length; li++) {
         const lvl = LEVELS[li];

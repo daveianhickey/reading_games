@@ -77,6 +77,16 @@ await test('curriculum: autumn term 2 has the school list (14 sounds, y and al n
     for (const g of sounds) assert.ok(pictures.filter(w => w.sound === g.id).length >= 2, `${g.id} needs picture words`);
 });
 
+await test('curriculum: the school gaps term (Dec 2026) lists 20 sounds and 27 words, all existing items', () => {
+    assert.strictEqual(TERMS[0].id, 'y1-school-gaps', 'comes first in the selector');
+    const [sounds, words] = TERMS[0].sets;
+    assert.strictEqual(sounds.items.length, 20);
+    assert.strictEqual(words.items.length, 27);
+    const elsewhere = new Set(TERMS.slice(1).flatMap(t => t.sets).flatMap(s => s.items));
+    for (const item of [...sounds.items, ...words.items]) assert.ok(elsewhere.has(item), `${item.id} is the same object as in its own term`);
+    assert.deepStrictEqual(sounds.items.slice(0, 8).map(label), ['ay', 'ou', 'ie', 'ea', 'oy', 'ir', 'ue', 'aw']);
+});
+
 await test('curriculum: autumn term 1 has all brief content', () => {
     const term = TERMS.find(t => t.id === 'y1-autumn-1');
     const count = id => term.sets.find(s => s.id === id).items.length;

@@ -329,6 +329,30 @@ export const TERMS = [
     }
 ];
 
+// The latest school gap sheets (PhonicsTracker, 14 Dec 2026): docs/curriculum/year1-focus-dec-2026.md.
+// Every id is an existing item; the 'School gaps' term lists the same objects again (counted once)
+// and comes first in the selector so one tap picks the current sheet.
+export const SCHOOL_GAP_GPC_IDS = ['ay', 'ou', 'ie', 'ea', 'oy', 'ir', 'ue', 'aw', 'ew', 'oe', 'au', 'i-e', 'o-e', 'y-baby',
+    'ai', 'igh', 'ur', 'air', 'ure', 'er'];
+export const SCHOOL_GAP_WORDS = ['me', 'her', 'you', 'they', 'what', 'so', 'have', 'were', 'out', 'like', 'some', 'come',
+    'do', 'children', 'oh', 'people', 'Mr', 'Mrs', 'your', 'should', 'would', 'could', 'asked', 'house', 'mouse', 'water', 'want'];
+{
+    const byId = new Map(TERMS.flatMap(t => t.sets).flatMap(s => s.items).map(i => [i.id, i]));
+    const pickIds = ids => ids.map(id => {
+        if (!byId.has(id)) throw new Error(`School gaps: no curriculum item ${id}`);
+        return byId.get(id);
+    });
+    TERMS.unshift({
+        id: 'y1-school-gaps',
+        title: 'School gaps · Dec 2026',
+        doc: 'docs/curriculum/year1-focus-dec-2026.md',
+        sets: [
+            { id: 'y1-gaps-sounds', title: 'Sounds to practise', subtitle: 'From the school sheet', items: pickIds(SCHOOL_GAP_GPC_IDS) },
+            { id: 'y1-gaps-words', title: 'Words to practise', subtitle: 'From the school sheet', items: pickIds(SCHOOL_GAP_WORDS.map(w => `w-${w.toLowerCase()}`)) }
+        ]
+    });
+}
+
 export const MY_WORDS_SET_ID = 'my-words';
 
 // The learner's own typed words (from the original word games) as practice items.

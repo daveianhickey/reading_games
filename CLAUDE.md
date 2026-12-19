@@ -35,6 +35,10 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
     words list (words already in Autumn 1 are reused, not duplicated).
   - `docs/curriculum/year1-focus-weak-spots.md`: the learner's weak spots from school
     (15 GPCs + 48 HRSWs not yet secure), mapped to existing curriculum item ids.
+  - `docs/curriculum/year1-focus-dec-2026.md`: **the current school gap sheets** (14 Dec 2026:
+    20 sounds, 27 words), the “School gaps · Dec 2026” selector term (`SCHOOL_GAP_GPC_IDS` /
+    `SCHOOL_GAP_WORDS` in `phonics/curriculum.js`) and where each item is practised. The older
+    `year1-focus-weak-spots.md` is history but still the basis of the stories and Worlds 1–5.
   - `docs/curriculum/year1-autumn-term-2.md`: the Autumn 2 list (14 sounds: 12 re-listed from
     Autumn 1 with some new catchphrase wording, plus new `y` as in *baby* and `al` as in *walk*),
     and the app's picture words for each sound (not from school).
