@@ -1,7 +1,8 @@
 // Torch Quest word gates (pure logic). See docs/torch-quest-design.md §4 and §5a.
 //   tier 0 Scrap:  hear it, find it among words that start the same but differ a lot after that
 //   tier 1 Copper: hear it, find it among look-alikes (one or two letters different)
-//   tier 2 Silver: flash and find (no voice) among look-alikes
+//   tier 2 Silver: flash and find among look-alikes: the word shows and is said, then hides
+//                  (🔊 says it again), so its plates follow the hear-it rules too
 //   tier 3 Gold:   read it cold: a sentence with a gap and a picture, no voice
 //                  (words with no clue sentence get flash and find)
 //
@@ -227,7 +228,7 @@ export function gateMode(item, tier) {
 // avoidIndex: a plate position the right answer must not take (it was there twice running).
 export function buildGate(item, tier, rng = Math.random, avoidIndex = -1, plates = PLATES) {
     const mode = gateMode(item, tier);
-    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence: mode === 'sentence', hear: mode === 'hear' });
+    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence: mode === 'sentence', hear: mode !== 'sentence' }); // flash gates are spoken too
     let correctIndex = Math.floor(rng() * plates);
     if (correctIndex === avoidIndex) correctIndex = (correctIndex + 1 + Math.floor(rng() * (plates - 1))) % plates;
     const list = [...wrong];

@@ -104,7 +104,7 @@ of gate he gets depends on that word's mastery tier (§6), so the game gets hard
 | --- | --- | --- | --- |
 | 1 Scrap | **Hear it, find it** | Radio says the word. The other plates start the same and are as long, but differ a lot after the first letter (*buses / bells / barks*). | Linking the spoken word to its print. |
 | 2 Copper | **Look-alikes** | Same, but the other plates are near-misses (*buses / boxes / bikes*, *rail / real / reel*). | Reading the whole word, not the first letter. |
-| 3 Silver | **Flash and find** | No voice. The word shows on a screen for 1.5 s, then hides. Then 3 look-alike plates. | Holding the spelling in memory. This is the memorising step. |
+| 3 Silver | **Flash and find** | The word shows on a screen for 1.5 s and the radio says it, then it hides behind a 🔊 button (tap to hear it again). Then the look-alike plates. (Was silent until Dec 2026; the parent asked for the word to be spoken, as the silent flash and “？” looked broken.) | Holding the spelling in memory, with the sound linked to it. |
 | 4 Gold | **Read it cold** | No voice. A sentence with a gap and a picture (“a ___ with a red door” 🏠). (*Build it* from letter blocks: not built yet.) | Reading for meaning. |
 
 The number of plates comes from the world (3 in Worlds 1–2, 4 from World 3, §8a).
@@ -116,8 +116,9 @@ decodable words have no clue sentence, so at Gold they stay flash-and-find.
 **Near-sound words.** The browser voice blurs some vowels: *tool* sounds like *tall*, *pool*
 like *pull* (parent's report). `NEAR_SOUNDS` in `quest/content.js` lists these pairs (*tool/tall,
 cool/call, fool/fall/full, pool/pull, soon/sun, boot/but/boat, hoot/hut/hot, moon/moan…*).
-They never share a hear-it gate, and these words are spoken more slowly (rate 0.62) to stretch
-the vowel. Look-only gates (flash, sentence) may still use them: there the letters are the test.
+They never share a spoken gate (hear it, flash and find), and these words are spoken more slowly
+(rate 0.62) to stretch the vowel. The look-only gate (Gold sentence) may still use them: there the
+letters are the test.
 Recorded clips (an item's `audio` field) would fix this properly.
 
 **Fair plates.** A hear-it gate never shows a word that sounds the same as the target
