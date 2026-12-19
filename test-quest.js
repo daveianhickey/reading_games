@@ -910,22 +910,35 @@ await test('screens: two instant answers in a row make Torch overheat (time, not
     assert.strictEqual(game.mode, 'run');
 });
 
-await test('screens: a Silver word gets a flash-and-find gate with no voice button', async () => {
-    const st = fresh();
-    for (const item of LEVELS[0].items) st.items[item.id] = { tier: 2, ticks: 0, promoDay: null, missDay: null, misses: 0, last: T0 };
-    m.saveState(st);
-    const el = document.body.appendChild(document.createElement('div'));
-    const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, flashMs: 40, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(12), seed: 5, now: () => T0 });
-    const { game, run } = quest.startLevel(0);
-    while (game.mode === 'run') game.step(1 / 120);
-    assert.strictEqual(el.querySelector('.tq-flash').textContent, run.currentGate().word);
-    assert.ok(!el.querySelector('.tq-speak'));
-    el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
-    assert.strictEqual(run.gateIndex, 0, 'plates are locked while the word is showing');
-    await sleep(70);
-    assert.notStrictEqual(el.querySelector('.tq-flash').textContent, run.currentGate().word, 'the word is hidden before he answers');
-    el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
-    assert.strictEqual(run.gateIndex, 1);
+await test('screens: a Silver word flashes and is said, then hides behind a 🔊 that says it again', async () => {
+    const spoken = [];
+    const realSynth = window.speechSynthesis, realUtt = global.SpeechSynthesisUtterance;
+    window.speechSynthesis = { speak: u => spoken.push(u.text), cancel() {}, getVoices: () => [] };
+    global.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    try {
+        const st = fresh();
+        for (const item of LEVELS[0].items) st.items[item.id] = { tier: 2, ticks: 0, promoDay: null, missDay: null, misses: 0, last: T0 };
+        m.saveState(st);
+        const el = document.body.appendChild(document.createElement('div'));
+        const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, flashMs: 40, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(12), seed: 5, now: () => T0 });
+        const { game, run } = quest.startLevel(0);
+        while (game.mode === 'run') game.step(1 / 120);
+        const word = run.currentGate().word;
+        assert.strictEqual(run.currentGate().mode, 'flash');
+        assert.strictEqual(el.querySelector('.tq-flash').textContent, word);
+        assert.deepStrictEqual(spoken, [word], 'the word is said as it shows');
+        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        assert.strictEqual(run.gateIndex, 0, 'plates are locked while the word is showing');
+        await sleep(70);
+        assert.ok(!el.querySelector('.tq-flash'), 'the word is hidden before he answers');
+        el.querySelector('.tq-speak').click();
+        assert.deepStrictEqual(spoken, [word, word], '🔊 says it again');
+        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        assert.strictEqual(run.gateIndex, 1);
+    } finally {
+        window.speechSynthesis = realSynth;
+        global.SpeechSynthesisUtterance = realUtt;
+    }
 });
 
 await test('screens: a Gold word is read in a sentence, with no voice', async () => {
@@ -1364,7 +1377,7 @@ await test('level: a goal word that is not ready yet shows how close it is', asy
 
 // ---------- Sounds: near-sound pairs (tool / tall, pool / pull) ----------
 
-await test('sounds: near-sound pairs never share a hear-it gate, but may share a look-only gate', () => {
+await test('sounds: near-sound pairs never share a spoken gate, but may share a look-only (sentence) gate', () => {
     const { NEAR_SOUNDS, soundsClose, speechRate } = content;
     assert.ok(soundsClose('tool', 'tall') && soundsClose('pool', 'pull') && soundsClose('Tall', 'tool'));
     assert.ok(!soundsClose('tool', 'tank'));
@@ -1375,10 +1388,10 @@ await test('sounds: near-sound pairs never share a hear-it gate, but may share a
         const item = ALL_ITEMS.find(i => i.word === w);
         if (!item) continue;
         for (let k = 0; k < 300; k++) {
-            const tier = k % 3; // 0–1 hear it, 2 flash (look only)
+            const tier = k % 4; // 0–1 hear it, 2 flash (spoken too), 3 sentence (look only) or flash
             const gate = g.buildGate(item, tier, rng, -1, 3 + (k % 2));
             const close = gate.plates.filter(p => p !== w && soundsClose(p, w));
-            if (gate.mode === 'hear') assert.deepStrictEqual(close, [], `${w} hear gate: ${gate.plates}`);
+            if (gate.mode !== 'sentence') assert.deepStrictEqual(close, [], `${w} ${gate.mode} gate: ${gate.plates}`);
             else if (close.length) lookTogether++;
         }
     }

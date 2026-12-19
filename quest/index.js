@@ -520,9 +520,15 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 startFuse();
             };
             if (gate.mode === 'flash') {
-                // Look, cover, find: the word shows, then hides, then the plates unlock.
+                // Look, cover, find: the word shows and is said, then hides behind a 🔊 button
+                // (tap to hear it again), then the plates unlock.
                 $('.tq-prompt').innerHTML = `<div class="tq-flash">${gate.word}</div>`;
-                later(() => { $('.tq-prompt').innerHTML = '<div class="tq-flash" aria-label="hidden">？</div>'; unlock(); }, flashMs);
+                sayWord(gate.word);
+                later(() => {
+                    $('.tq-prompt').innerHTML = '<button class="tq-speak" aria-label="Say the word again">🔊</button>';
+                    $('.tq-speak').addEventListener('click', () => sayWord(gate.word));
+                    unlock();
+                }, flashMs);
             } else if (gate.mode === 'sentence') {
                 // Read it cold: no voice. He reads the sentence and finds the word that fits.
                 const [a, b] = gate.clue.split('___');
