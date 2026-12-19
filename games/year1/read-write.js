@@ -70,6 +70,10 @@ export function lettersToWrite(word, soundId) {
 //                                random endings, calls announce(title) as it starts, plays it and resolves
 //                                to { emoji, title } for the reward card (emoji may be a trophy() picture)
 //   again                        function to start a new game
+//   families (optional)          { [sound id]: { like, word } }: after a right answer, a card links the
+//                                new spelling to one he already knows ("ay sounds like ai in rain") and
+//                                the voice says both words ("hay… like rain"). Words, not bare phonemes:
+//                                browser speech can't say phonemes reliably.
 // }
 export function createReadWriteGame(container, words, onBack, cfg) {
     const accepts = i => i.kind === 'word' && !i.mine && cfg.sounds.includes(i.sound);
@@ -116,6 +120,10 @@ export function createReadWriteGame(container, words, onBack, cfg) {
             .rw-slot.next { border-bottom-color: var(--rw-glow, #74b9ff); background: color-mix(in srgb, var(--rw-accent, #74b9ff) 22%, transparent); border-radius: 10px 10px 0 0; }
             .rw-tile { width: clamp(68px, 17vw, 88px); aspect-ratio: 1; border-radius: 18px; border: 3px solid var(--rw-accent, #6c5ce7); background: linear-gradient(180deg, #fff, #e4e8f0); color: #1d1f2b; font-family: inherit;
                 font-size: clamp(2.2rem, 8.5vw, 3rem); font-weight: 900; cursor: pointer; box-shadow: 0 6px 0 var(--rw-dark, #4834d4); }
+            .rw-family { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: center; font-weight: 800; font-size: clamp(1.1rem, 4.4vw, 1.5rem);
+                padding: 0.4rem 1rem; border-radius: 16px; background: color-mix(in srgb, var(--rw-accent, #6c5ce7) 22%, transparent); border: 2px solid var(--rw-accent, #6c5ce7); }
+            .rw-family b { font-size: 1.4em; color: var(--rw-glow, #fff); text-shadow: 0 0 10px var(--rw-accent, #6c5ce7); }
+            .rw-family .rw-snd { color: var(--rw-glow, #fff); }
             .rw-pop { font-weight: 900; font-size: clamp(1.2rem, 4.5vw, 1.6rem); color: var(--rw-glow, #fff); min-height: 1.6em; text-align: center; }
             /* Trophy reward card: dark, glowing, with a picture of what he made and its name. */
             .y1-theme-${cfg.theme} .y1-reward { background: rgba(0,0,0,0.6); }
@@ -312,16 +320,43 @@ export function createReadWriteGame(container, words, onBack, cfg) {
         misses++;
     }
 
+    // The sound-family card: "ay sounds like ai in rain", with the letters marked in both.
+    function showFamily(family, wordEl) {
+        const el = document.createElement('div');
+        el.className = 'rw-family';
+        const mine = document.createElement('b');
+        mine.textContent = findItem(current.sound)?.grapheme || current.sound;
+        const like = document.createElement('b');
+        like.textContent = family.like;
+        const word = document.createElement('span');
+        const at = family.word.indexOf(family.like);
+        [...family.word].forEach((ch, i) => {
+            if (at >= 0 && i >= at && i < at + family.like.length) {
+                const s = document.createElement('span');
+                s.className = 'rw-snd';
+                s.textContent = ch;
+                word.appendChild(s);
+            } else word.appendChild(document.createTextNode(ch));
+        });
+        el.append(mine, ' sounds like ', like, ' in ', word);
+        wordEl.after(el); // right under the word, so it is on screen on a phone too
+        animate(el, [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, fill: 'none' });
+    }
+
     // Read it again to check: the finished word is said while it glows, then the scene moves on.
     async function win(wordEl) {
         if (misses === 0) { recordResult(current.id, true); firstTries++; }
         sfx.lock();
-        sayItem(current);
+        const family = cfg.families?.[current.sound];
+        if (family) {
+            showFamily(family, wordEl);
+            say(`${label(current)}... like ${family.word}!`);
+        } else sayItem(current);
         burstAt(wordEl, { colors: ['#FFE66D', '#a29bfe', '#fff'], count: 16 });
         step++;
         shell.setProgress(step);
         if (misses > 0) shell.pips[step - 1].classList.add('silver');
-        await shell.wait(700);
+        await shell.wait(family ? 1800 : 700);
         await scene.advance(step);
         await shell.wait(1100);
         if (!shell.alive) return;

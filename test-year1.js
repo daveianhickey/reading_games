@@ -22,14 +22,16 @@ const games = {
     goatBoat: (await import('./games/year1/goat-boat.js')).initGoatBoat,
     dragonHatch: (await import('./games/year1/dragon-hatch.js')).initDragonHatch,
     bifrostBridge: (await import('./games/year1/bifrost-bridge.js')).initBifrostBridge,
-    botLab: (await import('./games/year1/bot-lab.js')).initBotLab
+    botLab: (await import('./games/year1/bot-lab.js')).initBotLab,
+    dinoDig: (await import('./games/year1/dino-dig.js')).initDinoDig
 };
 const { wordTiles } = await import('./games/year1/goat-boat.js');
 const rw = await import('./games/year1/read-write.js');
 const RW_GAMES = {
     dragonHatch: (await import('./games/year1/dragon-hatch.js')).DEFAULTS,
     bifrostBridge: (await import('./games/year1/bifrost-bridge.js')).DEFAULTS,
-    botLab: (await import('./games/year1/bot-lab.js')).DEFAULTS
+    botLab: (await import('./games/year1/bot-lab.js')).DEFAULTS,
+    dinoDig: (await import('./games/year1/dino-dig.js')).DEFAULTS
 };
 
 let failures = 0;
@@ -519,9 +521,13 @@ for (const name of Object.keys(RW_GAMES)) {
             assert.strictEqual(spoken[spoken.length - 1], wrong.dataset.word, 'the wrong picture says its own name');
             assert.strictEqual(c.querySelectorAll('.y1-pip.on').length, 0);
             pics.find(p => p.dataset.word === target).click();
-            assert.strictEqual(spoken[spoken.length - 1], target, 'read it again to check');
+            // Read it again to check. Games with sound families say "hay... like rain!" and show the family card.
+            const family = name === 'dinoDig' ? (await import('./games/year1/dino-dig.js')).FAMILIES[item.sound] : null;
+            assert.strictEqual(spoken[spoken.length - 1], family ? `${target}... like ${family.word}!` : target, 'read it again to check');
+            if (family) assert.strictEqual(c.querySelector('.rw-family').textContent, `${findItem(item.sound).grapheme} sounds like ${family.like} in ${family.word}`);
+            else assert.ok(!c.querySelector('.rw-family'), 'no family card unless the game asks for one');
             assert.ok(c.querySelector('.y1-pip.on').classList.contains('silver'));
-            await sleep(2000);
+            await sleep(family ? 3200 : 2000);
             const slots = [...c.querySelectorAll('.rw-slot')];
             if (slots.length) {
                 // Write round: the sound's letters are filled in, the rest are empty, and letters go in order.

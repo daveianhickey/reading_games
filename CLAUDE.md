@@ -24,8 +24,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 
 - `docs/year1-game-design-guidelines.md`: developmental psychology basis and the rules every
   Year 1 game must follow (audio-first, zero-failure penalty, 3–5 interaction rounds,
-  10–15 s feedback loops, variable rewards, errorless hints), plus the spec for every game (Games 7–9 share the read-and-write engine
-  and the darker, more epic look of `scene-kit.js`: a fire style for dragons, a thunder style for the Norse game, a mech style for robots).
+  10–15 s feedback loops, variable rewards, errorless hints), plus the spec for every game (Games 7–10 share the read-and-write engine
+  and the darker, more epic look of `scene-kit.js`: a fire style for dragons, a thunder style for the Norse game, a mech style for robots, and Dragon Hatch's style in amber for Dino Dig).
 - `docs/curriculum/*.md`: curriculum content per school term, as given by the school.
   - `docs/curriculum/year1-autumn-term-1.md`: Autumn 1 revised/new Phase 5 sounds with
     catchphrases, the Phase 2 & 3 GPC tracker, HRSWs and spelling words.
@@ -67,11 +67,12 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `games/year1/orbit-defense.js` | Game 4 – shield ring, Phase 5 alternative spellings. Removed from the hub (`YEAR1_GAMES`); file and tests kept. |
 | `games/year1/mech-builder.js` | Game 5 – drag the word plate into the gap in a sentence, mixed tricky words. |
 | `games/year1/goat-boat.js` | Game 6 – 'oa' words: read the word → tap its picture, then write it (picture → letters round `oa`). |
-| `games/year1/read-write.js` | Shared engine for Goat Boat-style games (Games 7–9): `createReadWriteGame(container, words, onBack, cfg)`, `soundIndexes` (which letters make a word's sound, incl. split digraphs / soft c / final y), `wordSlots`. Goat Boat itself does not use it. |
-| `games/year1/scene-kit.js` | Illustrated SVG scenes for Games 7–9: `createStage` (800 × 300 design box, a camera that fits any screen and zooms for the finale, shake, flash, lightning, embers, shards, rings, particles) and `trophy()` for the reward card. |
+| `games/year1/read-write.js` | Shared engine for Goat Boat-style games (Games 7–10, optional `families` card): `createReadWriteGame(container, words, onBack, cfg)`, `soundIndexes` (which letters make a word's sound, incl. split digraphs / soft c / final y), `wordSlots`. Goat Boat itself does not use it. |
+| `games/year1/scene-kit.js` | Illustrated SVG scenes for Games 7–10: `createStage` (800 × 300 design box, a camera that fits any screen and zooms for the finale, shake, flash, lightning, embers, shards, rings, particles) and `trophy()` for the reward card. |
 | `games/year1/dragon-hatch.js` | Game 7 – magic e words (a-e, e-e, i-e, o-e, u-e): hatch a dragon egg. Fire style; six named dragons. |
 | `games/year1/bifrost-bridge.js` | Game 8 – wh, ph, ew, oe, au, ey words: Thor crosses the rainbow bridge to Asgard. Thunder style; Mjölnir finale. |
 | `games/year1/bot-lab.js` | Game 9 – soft c, y (baby), al words: build a robot, one part per word. Mech style; boot-up finale, named robots. |
+| `games/year1/dino-dig.js` | Game 10 – ay, ou, ie, ea, oy, ir, ue, aw words (Dec 2026 gap sheet): dig a fossil out of a canyon wall, one rock patch per word, with a sound-family card (ay = ai in rain). Dragon Hatch's look in amber; the fossil comes to life as one of six named dinosaurs. |
 | `test-year1.js` | jsdom tests (`npm test`). |
 
 ### Robot Stories code map
@@ -175,7 +176,7 @@ Game module contract: `init<Name>(container, words, onBack)`. The game is regist
      reuse the earlier item rather than defining it twice: name it as a constant above `TERMS` and put
      the same object in both terms' sets (see `WH`, `A_E`… for Autumn 2). `allItems` counts it once.
    - Picture words that practise one sound: `sounded('word', 'emoji', 'clue', 'gpc-id')`. The
-     read-and-write games (Games 7–9) pick their words by this `sound` field.
+     read-and-write games (Games 7–10) pick their words by this `sound` field.
 3. The new sets appear in the selector automatically. If a game should use the new content
    by default, update that game’s `DEFAULTS` list.
 4. Update the counts in the curriculum test in `test-year1.js` and run `npm test`.
