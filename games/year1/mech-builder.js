@@ -4,7 +4,8 @@ import { buildPool, pickDistractors, targetSequence, shuffle, recordResult } fro
 import { createShell, sayItem, say, sfx, wiggle, burstAt, glow, pick, animate, makeDraggable } from '../../phonics/engine.js';
 
 const PIECES = 3;
-const DEFAULTS = ['w-house', 'w-mouse', 'w-water', 'w-want', 'w-very', 'w-the', 'w-to', 'w-no', 'w-go', 'w-put', 'w-into', 'w-of', 'w-pull', 'w-is', 'w-as'];
+// Starter set: words on the latest school gap sheet (docs/curriculum/year1-focus-dec-2026.md).
+const DEFAULTS = ['w-house', 'w-mouse', 'w-water', 'w-want', 'w-should', 'w-would', 'w-could', 'w-people', 'w-children', 'w-asked', 'w-they', 'w-were'];
 const PIECE_NAMES = ['Mech helmet', 'Chest armour', 'Shoulder guards'];
 const SCHEMES = [
     { main: '#e74c3c', trim: '#f1c40f', name: 'Red Blaze' },

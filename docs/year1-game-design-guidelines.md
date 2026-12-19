@@ -164,7 +164,7 @@ collection) plus each game’s own theme code.
   fireworks, a toad hops aboard, big splash). A ⭐ for each first-try word; all 4 first try
   guarantees a sticker.
 
-### Games 7–9 – the read-and-write family — shared engine `games/year1/read-write.js`
+### Games 7–10 – the read-and-write family — shared engine `games/year1/read-write.js`
 
 Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 sounds
 (`docs/curriculum/year1-autumn-term-2.md`). Goat Boat itself is unchanged. Every game in the family:
@@ -204,6 +204,9 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
   y (*bab[y]*); anything else = the first place the letters appear.
 - Accepts any chosen word whose `sound` is one of the game's sounds (picture words in the
   curriculum); typed words have no picture, so they are not used.
+- **Sound families (optional, `cfg.families`, used by Game 10):** after a right answer a card under
+  the word links the new spelling to one he already knows — “**ay** sounds like **ai** in r<u>ai</u>n” —
+  and the voice says both words (“hay… like rain!”). The voice says words, never bare phonemes.
 
 #### Game 7 – “Dragon Hatch” (Dragons / Volcano) — `games/year1/dragon-hatch.js`
 - **Content:** magic e words, a-e, e-e, i-e, o-e, u-e (cake, kite, bone, flute…, set `y1a2-magic-e`).
@@ -246,13 +249,33 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
 - **Trophy:** the robot, switched on, in its paint (Crimson, Cobalt, Emerald, Violet, Gold or
   Graphite) with its code name.
 
+#### Game 10 – “Dino Dig” (Dinosaurs / Canyon) — `games/year1/dino-dig.js`
+- **Why:** the Dec 2026 school gap sheet (`docs/curriculum/year1-focus-dec-2026.md`) lists eight
+  Autumn 1 Phase 5 sounds that had no game on the hub (Orbit Defender was removed).
+- **Content:** ay, ou, ie, ea, oy, ir, ue, aw words (hay, cloud, pie, leaf, boy, bird, blue, paw…,
+  set `y1a1-pictures`). Each sound has a **sound family** card: ay = ai (rain), ou = ow (cow),
+  ie = igh (night), ea = ee (tree), oy = oi (coin), ir = ur (turn), ue = oo (moon), aw = or (fork).
+- **Animation style:** Dragon Hatch's (the parent says he responds to it best): dark, glowing,
+  illustrated, in amber. A canyon at night: smoking volcano, moon, fern silhouettes, fireflies,
+  a lantern by the dig and a layered rock wall with a fossil inside.
+- **Journey:** each word swings a glowing pickaxe at the next rock patch (tail, legs, ribs, then
+  the skull last): rock shards fly, the patch breaks away and the bones under it glow in the
+  colour of the dinosaur to come. From the third word the fossil pulses.
+- **Finale:** the rock fights to let go, the wall crumbles, and the skeleton comes to life as a
+  dinosaur that roars (shock ring, big shake). “You found Thunderjaw!”
+- **Endings (random):** stomps three times and shakes the canyon, races across the canyon and
+  back, roars at the moon, or wakes the volcano.
+- **Trophy:** the dinosaur, one of six: Thunderjaw (Tyrannosaurus), Sailback (Spinosaurus, with a
+  sail), Hornblade (Ceratosaurus, nose horn), Stonebite (Allosaurus, brow horns), Frillfang
+  (Dilophosaurus, twin crests), Amberking (golden T. rex).
+
 ## Adding a new game
 1. Put it in `games/year1/<name>.js` exporting `init<Name>(container, words, onBack)`.
 2. Use `createShell` from `phonics/engine.js` and `buildPool` from `phonics/practice.js`.
 3. Register it in the `YEAR1_GAMES` list in `main.js`.
 4. Add a smoke test to `test-year1.js`.
 
-A new read-and-write game (like Games 7–9) only needs a starter set, the sounds it accepts and a
+A new read-and-write game (like Games 7–10) only needs a starter set, the sounds it accepts and a
 scene: call `createReadWriteGame` from `games/year1/read-write.js` and add its `DEFAULTS` to the
 `RW_GAMES` list in `test-year1.js`. Draw the scene with `createStage` from
 `games/year1/scene-kit.js` (design box 800 × 300; paint the backdrop well past it; animate inner

@@ -108,6 +108,54 @@ export const TERMS = [
                 ]
             },
             {
+                // App picture words (not from school) for the read-and-write game Dino Dig (Game 10).
+                id: 'y1a1-pictures',
+                title: 'Phase 5 picture words',
+                subtitle: 'ay, ou, ie, ea, oy, ir, ue, aw words',
+                items: [
+                    sounded('hay', '🌾', 'the horse eats ___', 'ay'),
+                    sounded('day', '🌞', 'a hot sunny ___', 'ay'),
+                    sounded('spray', '💦', '___ the plants with water', 'ay'),
+                    sounded('clay', '🏺', 'make a pot with ___', 'ay'),
+                    sounded('cloud', '☁️', 'a rain ___', 'ou'),
+                    sounded('mouth', '👄', 'open your ___', 'ou'),
+                    sounded('couch', '🛋️', 'sit on the ___', 'ou'),
+                    sounded('shout', '📢', 'do not ___ in class', 'ou'),
+                    sounded('trousers', '👖', 'a pair of ___', 'ou'),
+                    sounded('pie', '🥧', 'a hot apple ___', 'ie'),
+                    sounded('tie', '👔', 'Dad has a red ___', 'ie'),
+                    sounded('fries', '🍟', 'fish and ___', 'ie'),
+                    sounded('flies', '🪰', 'the frog eats ___', 'ie'),
+                    sounded('cries', '😢', 'the baby ___', 'ie'),
+                    sounded('tea', '🍵', 'a cup of ___', 'ea'),
+                    sounded('leaf', '🍃', 'a ___ falls off the tree', 'ea'),
+                    sounded('seal', '🦭', 'a ___ swims in the sea', 'ea'),
+                    sounded('peach', '🍑', 'a soft, sweet ___', 'ea'),
+                    sounded('beach', '🏖️', 'dig in the sand on the ___', 'ea'),
+                    sounded('bean', '🫘', 'a big bag of ___s', 'ea'),
+                    sounded('boy', '👦', 'a girl and a ___', 'oy'),
+                    sounded('toy', '🪀', 'play with a ___', 'oy'),
+                    sounded('cowboy', '🤠', 'the ___ rides a horse', 'oy'),
+                    sounded('oyster', '🦪', 'a pearl in an ___', 'oy'),
+                    sounded('bird', '🐦', 'a ___ in a nest', 'ir'),
+                    sounded('shirt', '🎽', 'put on your ___', 'ir'),
+                    sounded('skirt', '👗', 'a long blue ___', 'ir'),
+                    sounded('first', '🥇', 'the winner came ___', 'ir'),
+                    sounded('third', '🥉', 'I came ___ in the race', 'ir'),
+                    sounded('blue', '🔵', 'the sky is ___', 'ue'),
+                    sounded('clue', '🔍', 'find the ___', 'ue'),
+                    sounded('statue', '🗽', 'a big stone ___', 'ue'),
+                    sounded('rescue', '🛟', 'help, ___ me!', 'ue'),
+                    sounded('true', '✅', 'is it ___?', 'ue'),
+                    sounded('paw', '🐾', 'the dog has a sore ___', 'aw'),
+                    sounded('saw', '🪚', 'cut the wood with a ___', 'aw'),
+                    sounded('straw', '🥤', 'drink with a ___', 'aw'),
+                    sounded('yawn', '🥱', 'a big sleepy ___', 'aw'),
+                    sounded('prawn', '🦐', 'a pink ___', 'aw'),
+                    sounded('hawk', '🦅', 'a ___ flies high', 'aw')
+                ]
+            },
+            {
                 id: 'y1a1-hrsw',
                 title: 'Tricky words to read',
                 subtitle: 'Harder to read & spell',
@@ -328,6 +376,30 @@ export const TERMS = [
         ]
     }
 ];
+
+// The latest school gap sheets (PhonicsTracker, 14 Dec 2026): docs/curriculum/year1-focus-dec-2026.md.
+// Every id is an existing item; the 'School gaps' term lists the same objects again (counted once)
+// and comes first in the selector so one tap picks the current sheet.
+export const SCHOOL_GAP_GPC_IDS = ['ay', 'ou', 'ie', 'ea', 'oy', 'ir', 'ue', 'aw', 'ew', 'oe', 'au', 'i-e', 'o-e', 'y-baby',
+    'ai', 'igh', 'ur', 'air', 'ure', 'er'];
+export const SCHOOL_GAP_WORDS = ['me', 'her', 'you', 'they', 'what', 'so', 'have', 'were', 'out', 'like', 'some', 'come',
+    'do', 'children', 'oh', 'people', 'Mr', 'Mrs', 'your', 'should', 'would', 'could', 'asked', 'house', 'mouse', 'water', 'want'];
+{
+    const byId = new Map(TERMS.flatMap(t => t.sets).flatMap(s => s.items).map(i => [i.id, i]));
+    const pickIds = ids => ids.map(id => {
+        if (!byId.has(id)) throw new Error(`School gaps: no curriculum item ${id}`);
+        return byId.get(id);
+    });
+    TERMS.unshift({
+        id: 'y1-school-gaps',
+        title: 'School gaps · Dec 2026',
+        doc: 'docs/curriculum/year1-focus-dec-2026.md',
+        sets: [
+            { id: 'y1-gaps-sounds', title: 'Sounds to practise', subtitle: 'From the school sheet', items: pickIds(SCHOOL_GAP_GPC_IDS) },
+            { id: 'y1-gaps-words', title: 'Words to practise', subtitle: 'From the school sheet', items: pickIds(SCHOOL_GAP_WORDS.map(w => `w-${w.toLowerCase()}`)) }
+        ]
+    });
+}
 
 export const MY_WORDS_SET_ID = 'my-words';
 

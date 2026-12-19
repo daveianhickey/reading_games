@@ -21,7 +21,7 @@ const { letterDiff } = await import('./quest/index.js');
 const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await import('./quest/run.js');
 const { rollCrate } = await import('./quest/rewards.js');
 const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
-const { createGame, RESPAWN_BACK, STOMP_BOLTS } = await import('./quest/runner.js');
+const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR } = await import('./quest/runner.js');
 const { initTorchQuest } = await import('./quest/index.js');
 const { STORY, STORY_NAMES, storyWords, bare } = await import('./quest/story.js');
 const { findItem } = await import('./phonics/curriculum.js');
@@ -69,20 +69,29 @@ await test('content: every item comes from the curriculum and is on the focus li
             assert.ok(findItem(item.id), `${item.id} is not a curriculum item`);
             assert.ok(d.FOCUS_WORDS.includes(item.word.toLowerCase()), `${item.word} is not a focus word`);
         } else {
-            assert.ok(d.FOCUS_GPC_IDS.includes(item.gpc) || d.AUTUMN2_QUEST_GPC_IDS.includes(item.gpc), `${item.gpc} is not a school sound`);
+            assert.ok(d.FOCUS_GPC_IDS.includes(item.gpc) || d.AUTUMN2_QUEST_GPC_IDS.includes(item.gpc) || d.AUTUMN1_QUEST_GPC_IDS.includes(item.gpc), `${item.gpc} is not a school sound`);
             assert.strictEqual(d.whyReadable(item.word), 'decodable', `${item.word} is not decodable`);
             assert.ok(d.findGpc(item.word, item.gpc), `${item.word} does not carry ${item.gpc}`);
         }
     }
 });
 
-await test('content: the six worlds cover every focus word and sound, and World 6 the three Autumn 2 sounds', () => {
-    assert.strictEqual(WORLDS.length, 6);
+await test('content: the seven worlds cover every focus word and sound, World 6 the three Autumn 2 sounds, World 7 five gap-sheet sounds', () => {
+    assert.strictEqual(WORLDS.length, 7);
     for (const w of WORLDS) assert.strictEqual(w.levels.length, 5, `${w.name} has 5 levels`);
-    assert.strictEqual(LEVELS.length, 36, '30 levels + 6 bosses');
+    assert.strictEqual(LEVELS.length, 42, '35 levels + 7 bosses');
     const w6 = new Set(worldItems(5).map(i => i.gpc));
     assert.deepStrictEqual([...w6].sort(), [...d.AUTUMN2_QUEST_GPC_IDS].sort(), 'World 6 practises exactly a-e, i-e, o-e');
     for (const g of d.AUTUMN2_QUEST_GPC_IDS) assert.ok(worldItems(5).filter(i => i.gpc === g).length >= 8, `${g}: at least 8 words`);
+    // World 7: sounds only (the gap-sheet tricky words are already in Worlds 1–5 and get review
+    // priority there), each on the Dec 2026 gap sheet, at least 6 words each.
+    const w7 = new Set(worldItems(6).map(i => i.gpc));
+    assert.deepStrictEqual([...w7].sort(), [...d.AUTUMN1_QUEST_GPC_IDS].sort(), 'World 7 practises exactly ay, ir, ie, ea, aw');
+    assert.ok(worldItems(6).every(i => i.kind === 'gpc'), 'World 7 has no tricky words');
+    for (const g of d.AUTUMN1_QUEST_GPC_IDS) {
+        assert.ok(d.CURRENT_GPC_IDS.includes(g), `${g} is on the Dec 2026 sheet`);
+        assert.ok(worldItems(6).filter(i => i.gpc === g).length >= 6, `${g}: at least 6 words`);
+    }
     const words = new Set(ALL_ITEMS.filter(i => i.kind === 'tricky').map(i => i.word.toLowerCase()));
     assert.deepStrictEqual(d.FOCUS_WORDS.filter(w => !words.has(w)), [], 'focus words missing');
     const gpcs = new Set(ALL_ITEMS.filter(i => i.kind === 'gpc').map(i => i.gpc));
@@ -287,6 +296,20 @@ await test('mastery: words go rusty after a week away and are picked first', () 
     assert.ok(!m.isRusty(st, 'w-the', T0 + 10 * DAY));
     const picked = m.pickGateItems(1, st, mulberry32(4), T0 + 10 * DAY);
     assert.ok(picked.some(i => i.id === 'w-go'), 'rusty word is in the review slots');
+});
+
+await test('mastery: review prefers words on the latest school gap sheet when they are as weak', () => {
+    // Level 3-1 reviews Worlds 1–2, where most words are now secure: all fresh, so the gap words win.
+    assert.ok(m.onSchoolGapSheet({ kind: 'tricky', word: 'they' }) && !m.onSchoolGapSheet({ kind: 'tricky', word: 'the' }));
+    assert.ok(m.onSchoolGapSheet({ kind: 'gpc', gpc: 'ai' }) && !m.onSchoolGapSheet({ kind: 'gpc', gpc: 'ch' }));
+    const li = LEVELS.findIndex(l => l.id === '3-1');
+    for (let seed = 1; seed <= 20; seed++) {
+        const picked = m.pickGateItems(li, fresh(), mulberry32(seed), T0);
+        const own = new Set(LEVELS[li].items.map(i => i.id));
+        const review = picked.filter(i => !own.has(i.id));
+        assert.strictEqual(review.length, 3);
+        assert.ok(review.every(m.onSchoolGapSheet), `seed ${seed}: ${review.map(i => i.word)}`);
+    }
 });
 
 await test('mastery: a level has 8 gates, every new word, 3 review words; a boss tests its world', () => {
@@ -666,7 +689,8 @@ await test('terrain: one new thing per world, earlier ones kept', () => {
         const c = buildCourse(seed, 8, 4, WORLDS[wi].obstacles);
         const n = { springs: c.springs.length, chasms: c.gaps.filter(g => g.chasm).length, drones: c.drones.length };
         if (wi < 5) assert.deepStrictEqual(n, { springs: 0, chasms: 0, drones: 0 }, `World ${wi + 1} has no World 6 terrain`);
-        else for (const k in n) w6[k] += n[k];
+        else if (wi === 5) for (const k in n) w6[k] += n[k];
+        if (wi < 6) assert.strictEqual(c.boulders.length, 0, `World ${wi + 1} has no boulders`);
     }
     console.log(`   World 6 per 40 courses: springs ${w6.springs}, lava chasms ${w6.chasms}, drones ${w6.drones}, ledges ${stats[5].ledges}, combos ${stats[5].combos}`);
     assert.ok(w6.springs > 20 && w6.chasms > 20 && w6.drones > 20 && stats[5].ledges > 20 && stats[5].combos > 0, 'World 6: springs, chasms, drones, plus everything before');
@@ -796,6 +820,66 @@ await test('World 6: Scorch has three phases; the screen says when it changes an
     el.querySelector('.tq-x')?.click();
 });
 
+await test('World 7: boulders, plus everything from World 6', () => {
+    const n = { boulders: 0, springs: 0, chasms: 0, drones: 0, ledges: 0, combos: 0 };
+    for (let seed = 1; seed <= 40; seed++) {
+        const c = buildCourse(seed, 8, 4, WORLDS[6].obstacles);
+        n.boulders += c.boulders.length; n.springs += c.springs.length; n.chasms += c.gaps.filter(g => g.chasm).length;
+        n.drones += c.drones.length; n.ledges += c.ledges.length;
+        n.combos += c.crates.filter(k => c.gaps.some(g => k.x - (g.x + g.w) === COMBO_GAP)).length;
+    }
+    console.log(`   World 7 per 40 courses: ${Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    for (const k in n) assert.ok(n[k] > 20, `World 7 has ${k}`);
+});
+
+// A course with just one boulder on it, gates open.
+function oneBoulder(seed = 1) {
+    const course = buildCourse(seed, 8, 4, WORLDS[6].obstacles);
+    const b = course.boulders.find(k => k.x > 400);
+    Object.assign(course, { boulders: [b], gaps: [], crates: [], ledges: [], springs: [], platforms: [], drones: [] });
+    course.gates.forEach(g => { g.open = true; });
+    return { course, b };
+}
+
+await test('World 7: a boulder rolls at him once he is close; a jump clears it, a bump smashes it and spills bolts', () => {
+    // Far away it sits still.
+    let { course, b } = oneBoulder();
+    const x0 = b.x;
+    let game = createGame({ course, canvas: null });
+    Object.assign(game.torch, { x: b.x - BOULDER_NEAR - 80 });
+    for (let i = 0; i < 30; i++) game.step(1 / 120);
+    assert.strictEqual(b.x, x0, 'still while he is far away');
+    for (let i = 0; i < 120; i++) game.step(1 / 120);
+    assert.ok(b.rolling && b.x < x0, 'rolls at him once he is close');
+    // Auto-jump clears it, robot and car.
+    for (const car of [false, true]) {
+        ({ course, b } = oneBoulder());
+        let bumps = 0;
+        game = createGame({ course, canvas: null, autoJump: true, hooks: { onBump: () => bumps++ } });
+        game.setTurbo(car);
+        Object.assign(game.torch, { x: b.x - 250 });
+        for (let i = 0; i < 120 * 4; i++) game.step(1 / 120);
+        assert.strictEqual(bumps, 0, `${car ? 'car' : 'robot'}: no bump`);
+        assert.ok(game.torch.x > b.x + 16 || b.gone, 'he is past it');
+    }
+    // No jump: it smashes on him, he is knocked back a little and loses bolts, never a heart; he runs on.
+    ({ course, b } = oneBoulder());
+    let bumps = 0, smashed = 0;
+    game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++, onBoulder: () => smashed++ } });
+    game.bolts = 5;
+    Object.assign(game.torch, { x: b.x - 250 });
+    for (let i = 0; i < 120 * 4; i++) game.step(1 / 120);
+    assert.ok(b.gone && smashed === 1 && bumps === 1, 'smashed once');
+    assert.ok(game.bolts <= 3, 'spilled bolts');
+    assert.ok(game.torch.x > x0, 'he ran on');
+});
+
+await test('World 7: Skyjaw has three phases and drops rocks', () => {
+    const boss = WORLDS[6].boss;
+    assert.deepStrictEqual([boss.name, boss.look, boss.drops, boss.phases], ['Skyjaw', 'ptero', 'rocks', 3]);
+    assert.ok(STORY_NAMES.includes('Skyjaw'));
+});
+
 await test('terrain: raised ground must be jumped onto; he can run along it and drop off the end', () => {
     const course = buildCourse(1, 8, 4, WORLDS[4].obstacles);
     const ledge = course.ledges.find(l => l.x > 300);
@@ -825,7 +909,7 @@ await test('screens: map → words → level → gate → plates locked, then on
     const quest = initTorchQuest(el, [], () => { back = true; }, { lockMs: 30, feedbackMs: 20, autoStart: false, autoJump: true, rng: mulberry32(9), seed: 3 });
     assert.strictEqual(el.querySelectorAll('.tq-level').length, 6, 'world 1: 5 levels and a boss');
     assert.strictEqual(el.querySelectorAll('.tq-level[disabled]').length, 5);
-    assert.strictEqual(el.querySelectorAll('.tq-world.locked').length, 5, 'worlds 2–6 are locked');
+    assert.strictEqual(el.querySelectorAll('.tq-world.locked').length, 6, 'worlds 2–7 are locked');
     assert.ok(/Boss door/.test(el.textContent));
     el.querySelector('.tq-level').click();
     assert.strictEqual(el.querySelectorAll('.tq-word').length, LEVELS[0].items.length);

@@ -1,8 +1,9 @@
 # Torch Quest – Design Document
 
-Status: **six worlds built** (30 levels and 6 bosses), with Training Bay and the Gold sentence
+Status: **seven worlds built** (35 levels and 7 bosses), with Training Bay and the Gold sentence
 gate. World 6, *Dragon Peak*, practises three Autumn 2 sounds (a-e, i-e, o-e) and has the most
-intricate course and boss (§8c). Code: `quest/`, tests: `test-quest.js`. What is built and what
+intricate course and boss (§8c). World 7, *Fossil Canyon*, practises five sounds from the December
+2026 gap sheet (ay, ir, ie, ea, aw) with rolling boulders and a pterodactyl boss (§8d). Code: `quest/`, tests: `test-quest.js`. What is built and what
 is not is listed in §11. The parent's decisions are in §12.
 
 A fourth strand of the app: an old-school, side-scrolling platform adventure for a phone, with
@@ -133,7 +134,7 @@ gap (*his / her / my* in “___ dog is big”).
 | | Target words | Wrong-plate words |
 | --- | --- | --- |
 | What they are | What he is learning | Words that are never the answer |
-| Where they come from | **Only** the school lists: focus words and focus sounds (`docs/curriculum/year1-focus-weak-spots.md`) for Worlds 1–5, and three sounds from the Autumn 2 list (`docs/curriculum/year1-autumn-term-2.md`: a-e, i-e, o-e) for World 6. Each sound is practised through decodable example words | Chosen by hand for this game, **not** from school, each checked as decodable |
+| Where they come from | **Only** the school lists: focus words and focus sounds (`docs/curriculum/year1-focus-weak-spots.md`) for Worlds 1–5, three sounds from the Autumn 2 list (`docs/curriculum/year1-autumn-term-2.md`: a-e, i-e, o-e) for World 6, and five Autumn 1 sounds still on the December 2026 gap sheet (`docs/curriculum/year1-focus-dec-2026.md`: ay, ir, ie, ea, aw) for World 7. Each sound is practised through decodable example words | Chosen by hand for this game, **not** from school, each checked as decodable |
 | Where they live | `WORLDS` in `quest/content.js` (187 different words across 6 worlds) | `WORD_BANK` in `quest/wordbank.js` (~600) and the older `DISTRACTOR_WORDS` in `quest/content.js`; target words also serve as wrong plates for each other |
 | Spoken, tested, scored, made into blocks | Yes | Never |
 | Change them when | The school's list changes | A gate lacks fair wrong plates (§5a) |
@@ -295,9 +296,10 @@ covered in oil and flies off grumbling, as in the stories.
 
 ## 8. Worlds and content
 
-Six worlds, each 5 levels and a boss (36 stages). Worlds 1–5 together cover exactly the focus
+Seven worlds, each 5 levels and a boss (42 stages). Worlds 1–5 together cover exactly the focus
 list in `docs/curriculum/year1-focus-weak-spots.md`: 15 GPCs and 55 words (a test checks nothing
-is missing). World 6 practises three sounds from the Autumn 2 list (§8c). Levels 1–4 of a world introduce 2–4 new tricky words and one or two sounds; level 5 is
+is missing). World 6 practises three sounds from the Autumn 2 list (§8c), World 7 five sounds from the
+December 2026 gap sheet (§8d). Levels 1–4 of a world introduce 2–4 new tricky words and one or two sounds; level 5 is
 a sound-only review level, which gives a breather before the boss. Every level also mixes in
 3 review words from anywhere earlier in the game, weakest and rustiest first.
 
@@ -309,24 +311,25 @@ a sound-only review level, which gives a breather before the boss. Every level a
 | **World 4 Oil Port** | there, little, one · oi | do, children, love · ear | oh, their, people · air | oi, ear | air, oi, ear |
 | **World 5 Storm Tower** | Mr, Mrs, your · er | ask, asked, should · ure, er | would, could, house · er | mouse, water, want, very · ure | er, ure |
 | **World 6 Dragon Peak** | a-e (game, gate, cave, snake, plane) | i-e (kite, bike, time, slide, smile, five) | o-e (bone, rope, note, stone, joke, smoke) | a-e, i-e (flame, skate, shake, ride, hide, prize) | a-e, i-e, o-e (brave, tape, shine, dive, broke, spoke, globe) |
+| **World 7 Fossil Canyon** | ay (day, play, stay, tray, spray, clay) | ir (bird, girl, shirt, first, third, skirt) | ie (pie, tie, cried, fries, flies, tried) | ea (tea, sea, leaf, seat, beach, dream) | aw, ay, ir (saw, paw, claw, yawn, straw, draw, way, dirt) |
 
 Sounds are practised through 2–5 decodable words each, mostly from the “story word ideas”
 column of the focus list (ch: *chop, chip, rich, much*), all checked with the `whyReadable`
-checker. Level ids (`1-1`…`6-5`, `1-boss`…) are saved progress and must never be renumbered.
+checker. Level ids (`1-1`…`7-5`, `1-boss`…) are saved progress and must never be renumbered.
 
 ### 8a. The skill ladder: what gets harder, world by world
 
 Two things make the game harder. Each **word** gets harder as its block climbs (§4, §6). The
 **worlds** also ask more as he goes, so a later world is harder even for a word he has just met:
 
-| | W1 Scrap Yard | W2 Rain Rail | W3 Dark Park | W4 Oil Port | W5 Storm Tower | W6 Dragon Peak |
-| --- | --- | --- | --- | --- | --- | --- |
-| Plates per gate | 3 | 3 | **4** | 4 | 4 | 4 |
-| Easiest gate | hear it | hear it | **look-alikes** | look-alikes | look-alikes | look-alikes |
-| Mid-level flag | yes | yes | **no, full level** | no | no | no |
-| Course (one new thing per world, earlier ones kept) | small holes and boxes | **wider holes** | **more boxes** (some double height) | **combos**: a hole, then a box straight after | **raised ground** to jump up onto, plus everything before | **three new things**: springs to a sky path, lava chasms with a bobbing stone, stompable drones, plus everything before (§8c) |
-| Boss fuse | 12 s | 11 s | 10 s | 9 s | 9 s (12 balls) | 9 s, then shorter each phase (12 fireballs, 3 phases) |
-| Boss door | 6 Copper blocks | 10 Copper | **4 Silver** | 8 Silver | **4 Gold** | 5 Gold |
+| | W1 Scrap Yard | W2 Rain Rail | W3 Dark Park | W4 Oil Port | W5 Storm Tower | W6 Dragon Peak | W7 Fossil Canyon |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Plates per gate | 3 | 3 | **4** | 4 | 4 | 4 | 4 |
+| Easiest gate | hear it | hear it | **look-alikes** | look-alikes | look-alikes | look-alikes | look-alikes |
+| Mid-level flag | yes | yes | **no, full level** | no | no | no | no |
+| Course (one new thing per world, earlier ones kept) | small holes and boxes | **wider holes** | **more boxes** (some double height) | **combos**: a hole, then a box straight after | **raised ground** to jump up onto, plus everything before | **three new things**: springs to a sky path, lava chasms with a bobbing stone, stompable drones, plus everything before (§8c) | **rolling boulders**, plus everything before (§8d) |
+| Boss fuse | 12 s | 11 s | 10 s | 9 s | 9 s (12 balls) | 9 s, then shorter each phase (12 fireballs, 3 phases) | same, 12 rocks, 3 phases |
+| Boss door | 6 Copper blocks | 10 Copper | **4 Silver** | 8 Silver | **4 Gold** | 5 Gold | 5 Gold |
 
 Why these steps:
 - **4 plates from World 3** cut lucky guessing from about 1 in 3 to 1 in 4 per gate. Measured
@@ -407,7 +410,38 @@ knows the words). The screen announces each change: “🔥 Scorch changes colou
 The door needs 5 Gold World 6 blocks, so it takes at least three days of play.
 
 **Map:** World 6 opens when Darkstorm is beaten. Its section on the map says what is new on the
-course. Beating Scorch finishes Torch Quest.
+course.
+
+### 8d. World 7: Fossil Canyon (December 2026 gap sheet, dinosaur dig)
+
+Added with the December 2026 school gap sheets (`docs/curriculum/year1-focus-dec-2026.md`). The
+eight Autumn 1 Phase 5 sounds on that sheet had no game; Dino Dig (Game 10) now covers all eight,
+and World 7 gives five of them the long, mastery-based practice of Torch Quest. The parent chose a
+dinosaur dig theme because that is the art he responds to best.
+
+**Sounds.** **ay, ir, ie, ea and aw** (`AUTUMN1_QUEST_GPC_IDS` in `stories/decodable.js`), through
+32 decodable words, at least 6 each (day, bird, pie, tea, paw…). ou, oy and ue are left to Dino Dig:
+their best words (cloud, boy, blue) have few fair look-alikes. Like World 6, World 7 has **no
+tricky words**: the 27 gap-sheet words are already in Worlds 1–5 (as the same items), so repeating
+them here would let old Gold blocks open World 7's door, and its boss would test old words.
+Instead, review picks now prefer words on the latest gap sheet when two words are as weak
+(`reviewOrder` in `quest/mastery.js`), so they come back in every level of every world.
+New sound-alikes are in `HOMOPHONES` (tea/tee, sea/see, saw/sore/soar, paw/pour/poor, way/weigh…).
+
+**The course: one new thing, rolling boulders**, plus everything from World 6 (springs, chasms,
+drones, a little less often so the level does not get longer). A boulder sits still until Torch
+is about 170 px away, then rolls at him (45 px/s), so the jump comes a little sooner than for a
+box. Landing on top hops him off. Running into it smashes it and spills 2 bolts (never a heart,
+and it is gone, so he is never stuck behind it). A boulder that rolls into a hole, a box or
+raised ground breaks up. The automatic-jump test bot clears boulders walking and in the car.
+
+**Look.** A canyon at sunset: mesas far off, ferns near, sandy ground with fossil bones in it,
+tar pits for holes, pterosaurs gliding across the sky (`fossil` in `THEMES`).
+
+**Boss: Skyjaw**, a pterodactyl-bot (`look: 'ptero'`). It drops 12 **rocks** and has three phases
+(teal, amber, red), like Scorch. The door needs 5 Gold World 7 blocks.
+
+**Map:** World 7 opens when Scorch is beaten. Beating Skyjaw finishes Torch Quest (for now).
 
 With one tier per day, reaching Gold on a whole world takes at least a week of short sessions,
 and the full game is a term's worth of play. Later: a bonus world built from the grown-up's
@@ -476,9 +510,12 @@ that looks too plain, generate sprite sheets the way the story backgrounds were 
 3. **Keeping him keen (§13f):** Turbo car, ramp, the Forge and mystery crates.
 4. **World 6, Dragon Peak (built, §8c):** three Autumn 2 sounds (a-e, i-e, o-e), springs and a sky
    path, lava chasms with a bobbing stone, stompable drones, and Scorch, the first boss with phases.
-5. **Quest Log sentences (built, §13h):** one sentence of the story to read after every stage,
+5. **World 7, Fossil Canyon (built, §8d):** five Autumn 1 sounds from the December 2026 gap sheet
+   (ay, ir, ie, ea, aw), rolling boulders, a sunset dinosaur-dig look, and Skyjaw, a three-phase
+   pterodactyl boss.
+6. **Quest Log sentences (built, §13h):** one sentence of the story to read after every stage,
    and a *Story so far* page on the map.
-6. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
+7. **Not built yet:** the Gold *build it from letters* gate, the quiet word swap after four
    fails, Torch's Workshop (bolts are collected but cannot be spent yet), music, the grown-up's
    progress page.
 
@@ -619,9 +656,9 @@ Prices are tuned so a good level buys one small thing.
   - After the forge and the Quest Log sentence (§13h), a wobbling crate: tap to open. Usually 5 or 10 bolts, sometimes a 25-bolt pile, sometimes a sticker from the hub's sticker collection.
   - A 3-star level doubles the sticker chance (30% instead of 15%); a boss always gives a sticker, or 30 bolts if he owns them all.
   - Code: `quest/rewards.js`.
-- **Course elements and boss phases (13c.3, 13c.6), built for World 6 only (§8c):** springs (to a
+- **Course elements and boss phases (13c.3, 13c.6), built for Worlds 6 and 7 (§8c, §8d):** springs (to a
   sky path rather than a high route), stompable drones, bobbing stones over lava (the “moving
-  platforms” idea), and a three-phase boss (Scorch).
+  platforms” idea), and three-phase bosses (Scorch, Skyjaw). World 7 adds rolling boulders.
 - **Not built yet:** hints (13a), Silver Torch parts and the morning delivery (13b), hold to jump,
   rails, oil slicks, the secret Turbo door, rescue a friend, bolt rain (13c.2–5), phases for the
   first five bosses, the Workshop and shop (13d, 13e).
@@ -663,10 +700,11 @@ test and no pressure, so his confidence with sentences grows alongside his word 
   button only appears after 5 seconds, so he tries first. **I read it! ⭐** says the whole sentence
   back as a reward and goes on. Nothing is scored, timed or lost; replaying a level shows it again,
   which is fine (re-reading is good practice).
-- **The story:** the 36 sentences tell the quest in order. Each world's levels lead up to its boss
+- **The story:** the 42 sentences tell the quest in order. Each world's levels lead up to its boss
   (Grabber on top of the junk, Drizzle on the roof, Shade hiding in the dark…), and each boss
   sentence says how Torch won. World 6 ends with Scorch: *“You win!” Torch is the Dragon Peak
-  champ!*
+  champ!* World 7 is a dinosaur dig that ends with Skyjaw: *Skyjaw gave a big yawn and fell in the
+  dirt. Torch wins!*
 - **Story so far:** once a stage has a star, its sentence is listed on a *📜 Story so far* page
   from the map, in quest order, each with a 🔊 button, for re-reading the whole adventure.
 - **Rules for a sentence** (checked by `test-quest.js`):

@@ -107,6 +107,24 @@ export const WORLDS = [
             level('6-5', 7, [], { 'a-e': ['brave', 'tape'], 'i-e': ['shine', 'dive'], 'o-e': ['broke', 'spoke', 'globe'] })
         ],
         boss: { name: 'Scorch', look: 'dragon', drops: 'fireballs', phases: 3, gates: 12, seconds: 9, needStars: 10, needBlocks: { tier: 3, count: 5 } }
+    },
+    {
+        // World 7 (Dec 2026 gap sheet): the Autumn 1 Phase 5 sounds ay, ir, ie, ea, aw. A dinosaur
+        // dig at sunset: everything from World 6, plus rolling boulders that roll at him once he is
+        // close (jump them; a bump smashes the boulder and spills bolts). Boss: Skyjaw, a
+        // pterodactyl-bot that drops rocks, three phases. Design §8d.
+        id: 'w7', name: 'Fossil Canyon', emoji: '🦖', theme: 'fossil',
+        plates: 4, minTier: 1, checkpoint: false,
+        intro: 'New in Fossil Canyon: 🪨 boulders that roll at you. Jump them!',
+        obstacles: { gapW: [36, 46], tall: 0.35, crates: 0.5, combos: 0.35, ledges: 0.3, springs: 0.16, chasms: 0.14, drones: 0.35, boulders: 0.5 },
+        levels: [
+            level('7-1', 0, [], { ay: ['day', 'play', 'stay', 'tray', 'spray', 'clay'] }),
+            level('7-2', 1, [], { ir: ['bird', 'girl', 'shirt', 'first', 'third', 'skirt'] }),
+            level('7-3', 3, [], { ie: ['pie', 'tie', 'cried', 'fries', 'flies', 'tried'] }),
+            level('7-4', 5, [], { ea: ['tea', 'sea', 'leaf', 'seat', 'beach', 'dream'] }),
+            level('7-5', 7, [], { aw: ['saw', 'paw', 'claw', 'yawn', 'straw', 'draw'], ay: ['way'], ir: ['dirt'] })
+        ],
+        boss: { name: 'Skyjaw', look: 'ptero', drops: 'rocks', phases: 3, gates: 12, seconds: 9, needStars: 10, needBlocks: { tier: 3, count: 5 } }
     }
 ];
 
@@ -141,7 +159,10 @@ export const HOMOPHONES = [
     ['sight', 'site'], ['would', 'wood'], ['your', 'yore'], ['dear', 'deer'], ['main', 'mane'],
     ['rain', 'rein'], ['wait', 'weight'], ['might', 'mite'], ['made', 'maid'], ['road', 'rode'],
     // World 6
-    ['plane', 'plain'], ['time', 'thyme'], ['gate', 'gait'], ['rose', 'rows'], ['nose', 'knows'], ['prize', 'pries'], ['hide', 'hied']
+    ['plane', 'plain'], ['time', 'thyme'], ['gate', 'gait'], ['rose', 'rows'], ['nose', 'knows'], ['prize', 'pries'], ['hide', 'hied'],
+    // World 7
+    ['tea', 'tee'], ['sea', 'see'], ['saw', 'sore', 'soar'], ['paw', 'pour', 'pore', 'poor'], ['draw', 'drawer'],
+    ['beach', 'beech'], ['pie', 'pi'], ['tray', 'trey'], ['tie', 'thai'], ['way', 'weigh', 'whey']
 ];
 // Words that only differ by a close vowel (oo vs u / a / o / oa), which the browser voice
 // blurs: "tool" and "tall", "pool" and "pull" sound alike (parent's report). A hear-it gate

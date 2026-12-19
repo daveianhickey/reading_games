@@ -1,6 +1,15 @@
 // Torch Quest word mastery (pure logic). See docs/torch-quest-design.md §6.
 // Saved in localStorage under `y1Quest` (this browser on this device only).
 import { LEVELS, WORLDS, worldItems } from './content.js';
+import { SCHOOL_GAP_GPC_IDS, SCHOOL_GAP_WORDS } from '../phonics/curriculum.js';
+
+// On the latest school gap sheet? Such words and sounds come back first in review when they
+// are as weak as another item (it changes which words come back, never the plates).
+const GAP_WORDS = new Set(SCHOOL_GAP_WORDS.map(w => w.toLowerCase()));
+const GAP_GPCS = new Set(SCHOOL_GAP_GPC_IDS);
+export function onSchoolGapSheet(item) {
+    return item.kind === 'gpc' ? GAP_GPCS.has(item.gpc) : GAP_WORDS.has(item.word.toLowerCase());
+}
 
 const KEY = 'y1Quest';
 export const TIERS = ['Scrap', 'Copper', 'Silver', 'Gold'];
@@ -78,6 +87,16 @@ function weakness(state, now) {
     };
 }
 
+// Review picks: rustiest, then lowest tier, then school-gap items before others, then fewest ticks.
+function reviewOrder(state, now) {
+    const weak = weakness(state, now);
+    return (a, b) => {
+        const A = itemState(state, a.id), B = itemState(state, b.id);
+        return (isRusty(state, b.id, now) - isRusty(state, a.id, now)) || (A.tier - B.tier)
+            || (onSchoolGapSheet(b) - onSchoolGapSheet(a)) || weak(a, b);
+    };
+}
+
 function shuffled(list, rng) {
     const a = [...list];
     for (let i = a.length - 1; i > 0; i--) {
@@ -99,7 +118,7 @@ export function pickGateItems(levelIndex, state, rng = Math.random, now = Date.n
     if (!lvl.boss) {
         const seen = new Set(freshIds);
         const earlier = LEVELS.slice(0, levelIndex).flatMap(l => l.items).filter(i => !seen.has(i.id) && seen.add(i.id));
-        review = shuffled(earlier, rng).sort(weakness(state, now)).slice(0, 3);
+        review = shuffled(earlier, rng).sort(reviewOrder(state, now)).slice(0, 3);
     }
     const need = count - review.length;
     // Each new word at least once where there is room, then the weakest again.

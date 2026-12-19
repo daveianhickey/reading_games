@@ -127,6 +127,7 @@ const CSS = `
 .tq-w-park { background: linear-gradient(120deg, #0b1026, #1f3a24); } .tq-w-port { background: linear-gradient(120deg, #1f6f8b, #52524f); }
 .tq-w-storm { background: linear-gradient(120deg, #1a0f2e, #5d318a); }
 .tq-w-peak { background: linear-gradient(120deg, #3b1a4f, #c0632f); }
+.tq-w-fossil { background: linear-gradient(120deg, #7a2e4a, #ec8a3c 60%, #b07a45); }
 .tq-new { background: rgba(79,209,255,.15); border: 3px solid #4fd1ff; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 16px; font-weight: 700; }
 .tq-learn { font: 700 14cqw 'Andika', 'Outfit', sans-serif; color: #fff; }
 .tq-plate.hint { box-shadow: 0 0 0 1cqw #ffd23f, 0 1.2cqw 0 #8d8a80; }

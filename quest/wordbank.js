@@ -101,5 +101,9 @@ export const WORD_BANK = [
     // World 6 (magic e): words that also end in e, so a split-digraph target is not the only one.
     'gave', 'glue', 'kale', 'bake', 'bite', 'plate', 'prune', 'paste', 'take', 'tile', 'tide', 'fine',
     'fake', 'fade', 'nine', 'name', 'nose', 'rake', 'rule', 'rice', 'flute', 'frame', 'flake', 'bride',
-    'blame', 'date', 'dune', 'grade'
+    'blame', 'date', 'dune', 'grade',
+    // World 7 (ay, ir, ie, ea, aw): same first letter, length and last letter as a target, so that
+    // first + last letter + length is not a shortcut (day/dry, claw/chew, third/trend…).
+    'dry', 'dew', 'pony', 'sway', 'sunny', 'silly', 'stray', 'copy', 'cosy', 'pow', 'chew', 'crew',
+    'screw', 'drew', 'why', 'trend', 'timid', 'frogs', 'flags', 'flaps', 'denim'
 ];
