@@ -25,6 +25,8 @@ export function mulberry32(seed) {
 //           hop onto the stone, then off it. Two falls and Clunk lays a plank, like any hole.
 //   drones  chance a box is a little hovering drone instead: stomp it from above for bolts, or
 //           jump over it. Running into it bounces him back, like a box.
+//   boulders (World 7) chance a box is a boulder instead: once he is close it rolls towards him,
+//           so the jump comes a little sooner. A bump smashes it and spills bolts, like a box.
 export const LEDGE_H = 20;
 export const SKY_H = 64;         // height of the sky path above the floor
 export const SKY_W = 90, SKY_GAP = 34;
@@ -38,7 +40,7 @@ export function buildCourse(seed, gateCount = 8, checkpointAfter = 4, obstacles 
     const crateShare = obstacles.crates ?? 0.3;
     const gapShare = crateShare > 0.3 ? 0.25 : 0.3;
     const rng = mulberry32(seed);
-    const gaps = [], crates = [], bolts = [], gates = [], ledges = [], springs = [], platforms = [], drones = [];
+    const gaps = [], crates = [], bolts = [], gates = [], ledges = [], springs = [], platforms = [], drones = [], boulders = [];
     const bolt = (x, y) => bolts.push({ x, y, taken: false });
     let x = 240;
     let checkpointX = null;
@@ -92,6 +94,10 @@ export function buildCourse(seed, gateCount = 8, checkpointAfter = 4, obstacles 
                 drones.push({ x, y: DRONE_Y, alive: true });
                 bolt(x + 8, DRONE_Y - 30);
                 x += 16;
+            } else if (r < gapShare + crateShare && obstacles.boulders && rng() < obstacles.boulders) {
+                boulders.push({ x, x0: x, rolling: false, gone: false });
+                bolt(x + 8, GROUND_Y - 46);
+                x += 16;
             } else if (r < gapShare + crateShare) {
                 const h = rng() < tall ? 32 : 16;
                 crates.push({ x, h });
@@ -111,5 +117,5 @@ export function buildCourse(seed, gateCount = 8, checkpointAfter = 4, obstacles 
         if (g + 1 === checkpointAfter) { checkpointX = x + 40; x += 80; }
     }
     const flagX = x + 160;
-    return { gaps, crates, bolts, gates, ledges, springs, platforms, drones, checkpointX, flagX, length: flagX + 240 };
+    return { gaps, crates, bolts, gates, ledges, springs, platforms, drones, boulders, checkpointX, flagX, length: flagX + 240 };
 }

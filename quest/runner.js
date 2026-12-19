@@ -18,6 +18,8 @@ export const RESPAWN_BACK = 140; // was 55: he came back too close to the hole
 export const SPRING_V = -340;    // a spring pad's launch speed: high enough for the sky path (World 6)
 const STOMP_V = -230;            // bounce off a stomped drone
 export const STOMP_BOLTS = 3;
+export const BOULDER_V = 45;     // a boulder's rolling speed towards him (World 7)
+export const BOULDER_NEAR = 170; // it starts rolling when he is this close
 
 // 12×16 pixel maps. R red, D dark red, Y yellow, B visor, K dark, G grey.
 const BODY = [
@@ -101,6 +103,32 @@ const DRAGON_PHASES = [
     { P: '#7fd4ff', Q: '#2f6fd6', E: '#ffffff', W: '#e9f6ff', G: '#c9d3e0' }
 ];
 
+// Skyjaw, a pterodactyl-bot (World 7 boss), 20×12: crest, beak, wide wings. Drops rocks.
+const PTERO = [
+    '.......QQQ..........',
+    '........QPPP........',
+    'P.......PWEP.......P',
+    'PP....WWPPPP......PP',
+    '.PPP.WW.PPPP....PPP.',
+    '..PPPPPPPPPPPPPPPP..',
+    '...QQPPPPPPPPPPQQ...',
+    '....QQQPPPPPPQQQ....',
+    '.......PPPPPP.......',
+    '........PPPP........',
+    '.......GG..GG.......',
+    '.......G....G.......'
+];
+// Phase 1 teal, phase 2 amber, phase 3 red-hot.
+const PTERO_PHASES = [
+    { P: '#3fae9a', Q: '#1f6b5e', E: '#ffe14d', W: '#f2e6c9', G: '#9aa5b1' },
+    { P: '#e0a030', Q: '#8d5a00', E: '#ff3b3b', W: '#fff3c4', G: '#9aa5b1' },
+    { P: '#d63f2f', Q: '#7a1414', E: '#ffffff', W: '#ffd0c4', G: '#c9d3e0' }
+];
+const BOSS_LOOKS = {
+    dragon: { map: DRAGON, phases: DRAGON_PHASES },
+    ptero: { map: PTERO, phases: PTERO_PHASES }
+};
+
 // One look per world. sky: bands top to bottom; far/near: parallax silhouettes.
 export const THEMES = {
     scrap: { sky: ['#2b3a67', '#3f5490', '#6a7fb5', '#f2a65a', '#f7c98b'], sun: '#ffe9a8', far: '#3b3f63', near: '#2a2d48',
@@ -115,7 +143,12 @@ export const THEMES = {
         ground: '#2b2440', top: '#7b5cc4', seam: '#1e1930', crate: ['#5b5f73', '#33364a'], hole: '#07040d', rain: true, lightning: true },
     // World 6: a volcano at dusk. Holes and chasms are lava; embers drift up.
     peak: { sky: ['#1b1036', '#3b1a4f', '#6b2a5c', '#b5485a', '#f08a4b'], sun: '#ffd27a', far: '#3a1f45', near: '#24122e',
-        ground: '#3b2f3a', top: '#c0632f', seam: '#2a2029', crate: ['#7d6b7d', '#4a3d4a'], hole: '#ff5a1a', lava: true, embers: true }
+        ground: '#3b2f3a', top: '#c0632f', seam: '#2a2029', crate: ['#7d6b7d', '#4a3d4a'], hole: '#ff5a1a', lava: true, embers: true },
+    // World 7: a dinosaur dig at sunset. Mesas far off, ferns near, sandy ground with fossil bones,
+    // tar pits for holes, pterosaurs gliding past.
+    fossil: { sky: ['#3a1c3f', '#7a2e4a', '#c0543a', '#ec8a3c', '#f7c46b'], sun: '#fff0b3', far: '#8a4a2e', near: '#2f4a1f',
+        ground: '#b07a45', top: '#e0b070', seam: '#8d5a32', crate: ['#9a7a55', '#5e4630'], hole: '#1a120c',
+        nearTrees: true, tar: true, bones: true, pteros: true }
 };
 
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -126,6 +159,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     course.springs = course.springs || [];
     course.platforms = course.platforms || [];
     course.drones = course.drones || [];
+    course.boulders = course.boulders || [];
     // Height of a floating platform now: sky platforms are still, chasm stones bob up and down.
     const platY = p => (p.amp ? p.y + p.amp * Math.sin(time * Math.PI * 2 / p.period + p.phase) : p.y);
     const droneY = d => d.y + Math.sin(time * 3 + d.x) * 3;
@@ -162,7 +196,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             const gate = course.gates[gateI] || course.gates[course.gates.length - 1];
             const x = Math.max(torch.x + 70, gate ? gate.x + 40 : torch.x + 70);
             const clear = o => o.x + (o.w || 16) < x - 10 || o.x > x + RAMP_SPAN;
-            for (const list of [course.gaps, course.crates, course.ledges, course.springs, course.platforms, course.drones]) {
+            for (const list of [course.gaps, course.crates, course.ledges, course.springs, course.platforms, course.drones, course.boulders]) {
                 for (let i = list.length - 1; i >= 0; i--) if (!clear(list[i])) list.splice(i, 1);
             }
             const ramp = { x, w: RAMP_W, h: RAMP_H, used: false };
@@ -219,7 +253,9 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                     || (standing && standing.amp && torch.x > standing.x + standing.w - 20)
                     || (standing && !standing.amp && torch.x > standing.x + standing.w - (car ? 10 : 14)
                         && course.platforms.some(p => p !== standing && !p.amp && p.x > standing.x && p.x - (standing.x + standing.w) < 60))
-                    || course.drones.some(d => d.alive && torch.x + (car ? 45 : 30) > d.x && torch.x < d.x)) jumpBuffer = BUFFER;
+                    || course.drones.some(d => d.alive && torch.x + (car ? 45 : 30) > d.x && torch.x < d.x)
+                    // World 7: a boulder rolling at him (it closes the gap faster, so jump a bit sooner).
+                    || course.boulders.some(b => !b.gone && torch.x + (car ? 50 : 36) > b.x && torch.x < b.x)) jumpBuffer = BUFFER;
             }
             if (jumpBuffer > 0 && (torch.grounded || sinceGround < COYOTE) && torch.vy >= 0) {
                 torch.vy = JUMP_V; torch.grounded = false; sinceGround = COYOTE; jumpBuffer = 0;
@@ -334,6 +370,30 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 }
             }
 
+            // Boulders (World 7): roll at him once he is close; one that rolls into a hole is gone.
+            // Landing on top hops him off; a bump from the side smashes it and spills bolts.
+            for (const b of course.boulders) {
+                if (b.gone) continue;
+                if (!b.rolling && b.x - torch.x < BOULDER_NEAR && b.x > torch.x) b.rolling = true;
+                if (b.rolling) {
+                    b.x -= BOULDER_V * dt;
+                    b.spin = (b.spin || 0) + BOULDER_V * dt / 8;
+                    if (course.gaps.some(g => !g.bridged && b.x + 8 > g.x && b.x + 8 < g.x + g.w)
+                        || course.crates.some(c => b.x < c.x + 16 && b.x + 16 > c.x)
+                        || course.ledges.some(l => b.x < l.x + l.w && b.x + 16 > l.x)) { b.gone = true; continue; }
+                    if (b.x < torch.x - 200) { b.gone = true; continue; }
+                }
+                if (torch.x + 7 <= b.x || torch.x - 7 >= b.x + 16 || torch.y <= GROUND_Y - 16) continue;
+                if (torch.vy > 0 && prevY <= GROUND_Y - 13) {
+                    torch.y = GROUND_Y - 16; torch.vy = -170;
+                } else {
+                    b.gone = true;
+                    if (knock <= 0) knock = 0.35;
+                    spill(2);
+                    hooks.onBoulder?.();
+                }
+            }
+
             for (const b of course.bolts) {
                 const reach = game.turbo ? MAGNET : 13;
                 if (b.taken || Math.abs(b.x - torch.x) > reach || Math.abs(b.y - (torch.y - 14)) > Math.max(17, reach)) continue;
@@ -367,14 +427,30 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 ctx.fillStyle = 'rgba(233,225,255,0.35)'; ctx.fillRect(0, 0, VIEW.w, GROUND_Y);
             }
             if (T.sea) { ctx.fillStyle = '#1d5f78'; ctx.fillRect(0, GROUND_Y - 30, VIEW.w, 30); }
+            if (T.pteros) for (let i = 0; i < 3; i++) {
+                // Pterosaurs gliding across the sunset, wings flapping.
+                const px = Math.floor(((i * 157 + time * (14 + i * 5) - cam * 0.1) % (VIEW.w + 60) + VIEW.w + 60) % (VIEW.w + 60)) - 30;
+                const py = 30 + i * 18 + Math.round(Math.sin(time * 1.5 + i) * 4), up = Math.floor(time * 4 + i) % 2;
+                ctx.fillStyle = '#3a1c3f';
+                ctx.fillRect(px, py, 6, 2); ctx.fillRect(px - 5, py - (up ? 3 : -1), 5, 2); ctx.fillRect(px + 6, py - (up ? 3 : -1), 5, 2); ctx.fillRect(px - 2, py, 2, 1);
+            }
             // Far and near silhouettes (parallax)
             layer(cam * 0.2, 46, T.far, 20, 70, T.trees);
-            layer(cam * 0.5, 34, T.near, 12, 46, T.trees);
+            layer(cam * 0.5, 34, T.near, 12, 46, T.trees || T.nearTrees);
             // Ground
             ctx.fillStyle = T.ground; ctx.fillRect(0, GROUND_Y, VIEW.w, VIEW.h - GROUND_Y);
             ctx.fillStyle = T.top; ctx.fillRect(0, GROUND_Y, VIEW.w, 4);
             ctx.fillStyle = T.seam;
             for (let x = -(cam % 16); x < VIEW.w; x += 16) ctx.fillRect(Math.floor(x), GROUND_Y + 4, 1, VIEW.h);
+            if (T.bones) {
+                // Fossil bones in the sand.
+                ctx.fillStyle = '#f2e6c9';
+                for (let i = Math.floor(cam / 90); i < (cam + VIEW.w) / 90 + 1; i++) {
+                    if (hash(i * 5.7) < 0.5) continue;
+                    const bx = Math.floor(i * 90 + hash(i) * 60 - cam), by = GROUND_Y + 14 + Math.floor(hash(i * 2.3) * 22);
+                    ctx.fillRect(bx, by, 10, 2); ctx.fillRect(bx - 1, by - 1, 2, 4); ctx.fillRect(bx + 9, by - 1, 2, 4);
+                }
+            }
             if (T.rails) { ctx.fillStyle = '#8a929c'; ctx.fillRect(0, GROUND_Y + 12, VIEW.w, 2); ctx.fillRect(0, GROUND_Y + 26, VIEW.w, 2); }
             for (const g of course.gaps) {
                 const x = Math.floor(g.x - cam);
@@ -386,6 +462,15 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                     ctx.fillStyle = '#8c1d0a'; ctx.fillRect(x, GROUND_Y, g.w, 6);
                     ctx.fillStyle = '#ffd23f';
                     for (let k = 0; k < g.w / 10; k++) ctx.fillRect(x + Math.floor(hash(k + g.x) * g.w), GROUND_Y + 10 + Math.floor((hash(k * 3 + g.x) * 30 + time * 6) % 30), 2, 2);
+                }
+                if (T.tar) {
+                    // Tar pit: a glossy black top and slow bubbles.
+                    ctx.fillStyle = '#3a2a1c'; ctx.fillRect(x, GROUND_Y + 8, g.w, 2);
+                    ctx.fillStyle = '#5a4632';
+                    for (let k = 0; k < g.w / 14; k++) {
+                        const r = Math.floor((time * 1.5 + hash(k + g.x) * 3) % 3);
+                        ctx.fillRect(x + 3 + Math.floor(hash(k * 5 + g.x) * (g.w - 8)), GROUND_Y + 12 - r, 2 + r, 2 + r);
+                    }
                 }
                 ctx.fillStyle = '#f2a65a'; ctx.fillRect(x - 2, GROUND_Y, 2, 4); ctx.fillRect(x + g.w, GROUND_Y, 2, 4);
             }
@@ -443,6 +528,17 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 ctx.fillStyle = '#e9edf5'; ctx.fillRect(x + 3, y - 3, 10, 5);
                 ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x + 6 + Math.round(Math.sin(time * 4) * 2), y - 2, 3, 3); // eye
             }
+            for (const b of course.boulders) {
+                const x = Math.floor(b.x - cam);
+                if (b.gone || x > VIEW.w || x < -16) continue;
+                // A round boulder with a crack that turns as it rolls.
+                ctx.fillStyle = '#2e2620'; ctx.fillRect(x + 2, GROUND_Y - 17, 12, 17); ctx.fillRect(x - 1, GROUND_Y - 14, 18, 12); ctx.fillRect(x, GROUND_Y - 16, 16, 16);
+                ctx.fillStyle = '#a9a196'; ctx.fillRect(x + 3, GROUND_Y - 16, 10, 15); ctx.fillRect(x, GROUND_Y - 13, 16, 10); ctx.fillRect(x + 1, GROUND_Y - 15, 14, 13);
+                ctx.fillStyle = '#d8d2c6'; ctx.fillRect(x + 3, GROUND_Y - 14, 5, 3);
+                ctx.fillStyle = '#3e3128';
+                const a = b.spin || 0;
+                for (let k = 0; k < 4; k++) ctx.fillRect(x + 7 + Math.round(Math.cos(a + k * 0.5) * k * 1.6), GROUND_Y - 8 + Math.round(Math.sin(a + k * 0.5) * k * 1.6), 2, 2);
+            }
             for (const b of course.bolts) {
                 const x = Math.floor(b.x - cam);
                 if (b.taken || x > VIEW.w || x < -8) continue;
@@ -461,8 +557,9 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                     const y = GROUND_Y - 14 - g.lift;
                     if (y < -20) return;
                     const fire = boss.look === 'dragon'; // Scorch drops fireballs
-                    ctx.fillStyle = fire ? '#c0392b' : '#3b2170'; ctx.fillRect(x, y - 12, 18, 18);
-                    ctx.fillStyle = fire ? '#ff9a3c' : '#9aa5b1';
+                    const rock = boss.look === 'ptero'; // Skyjaw drops rocks
+                    ctx.fillStyle = fire ? '#c0392b' : rock ? '#6e5a48' : '#3b2170'; ctx.fillRect(x, y - 12, 18, 18);
+                    ctx.fillStyle = fire ? '#ff9a3c' : rock ? '#9a836b' : '#9aa5b1';
                     ctx.fillRect(x + 7, y - 18, 4, 6); ctx.fillRect(x + 7, y + 6, 4, 6); ctx.fillRect(x - 6, y - 5, 6, 4); ctx.fillRect(x + 18, y - 5, 6, 4);
                     ctx.fillStyle = g.open ? '#7CFC8A' : '#ff3b3b'; ctx.fillRect(x + 6, y - 6, 6, 6);
                     return;
@@ -481,8 +578,9 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 // Later phases move faster and further (Scorch, World 6).
                 const ph = game.bossPhase, sp = 1 + (ph - 1) * 0.6, reach = 18 + (ph - 1) * 14;
                 const bx = 296 + Math.round(Math.sin(time * 1.3 * sp) * reach), by = 28 + Math.round(Math.sin(time * 2.1 * sp) * 6);
-                const map = boss.look === 'dragon' ? DRAGON : BOSS;
-                const colors = boss.look === 'dragon' ? DRAGON_PHASES[Math.min(ph, DRAGON_PHASES.length) - 1] : BOSS_COLORS;
+                const look = BOSS_LOOKS[boss.look];
+                const map = look ? look.map : BOSS;
+                const colors = look ? look.phases[Math.min(ph, look.phases.length) - 1] : BOSS_COLORS;
                 if (!(bossHit.t > 0 && Math.floor(time * 20) % 2)) {
                     map.forEach((row, r) => { for (let c = 0; c < row.length; c++) {
                         const col = colors[row[c]]; if (!col) continue;
@@ -568,7 +666,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     // but never behind the previous obstacle or an opened gate.
     function respawnX(g) {
         let x = g.x - RESPAWN_BACK;
-        for (const o of [...course.gaps, ...course.crates, ...course.ledges, ...course.drones, ...course.springs]) {
+        for (const o of [...course.gaps, ...course.crates, ...course.ledges, ...course.drones, ...course.springs, ...course.boulders.filter(b => !b.rolling)]) {
             const end = o.x + (o.w || 16);
             if (o !== g && end < g.x && end + 24 > x) x = end + 24;
         }

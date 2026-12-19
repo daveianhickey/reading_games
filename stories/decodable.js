@@ -40,6 +40,9 @@ export const CURRICULUM_WORDS = new Set(
 // three of them (AUTUMN2_QUEST_GPC_IDS); they are school targets like the focus list.
 export const AUTUMN2_GPC_IDS = ['wh', 'ph', 'ew', 'oe', 'au', 'ey', 'a-e', 'e-e', 'i-e', 'o-e', 'u-e', 'c', 'y-baby', 'al'];
 export const AUTUMN2_QUEST_GPC_IDS = ['a-e', 'i-e', 'o-e'];
+// Autumn 1 Phase 5 sounds that the Dec 2026 gap sheet still lists. Torch Quest World 7 (Fossil
+// Canyon) practises five of them; they are school targets like the focus list.
+export const AUTUMN1_QUEST_GPC_IDS = ['ay', 'ir', 'ie', 'ea', 'aw'];
 // The latest school gap sheets (14 Dec 2026). Defined in phonics/curriculum.js; the Autumn lists
 // below stay as they were: the four stories and Torch Quest Worlds 1–5 are built on them.
 export { SCHOOL_GAP_GPC_IDS as CURRENT_GPC_IDS } from '../phonics/curriculum.js';

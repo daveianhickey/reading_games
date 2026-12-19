@@ -51,7 +51,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
   Quest Log sentence to read after every stage (§13h). It
   deliberately replaces the zero-failure rule so that guessing cannot win. §8 has the
   level-by-level plan and the world-by-world skill ladder; §8c is World 6 (Dragon Peak, Autumn 2
-  sounds, springs / chasms / drones, three-phase boss); §11 lists what is built (six worlds and
+  sounds, springs / chasms / drones, three-phase boss); §8d is World 7 (Fossil Canyon, Dec 2026 gap
+  sounds ay / ir / ie / ea / aw, rolling boulders, pterodactyl boss); §11 lists what is built (seven worlds and
   bosses) and what is not.
 
 ## Year 1 code map
@@ -81,7 +82,7 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | --- | --- |
 | `stories/index.js` | `STORIES` in reading order (each unlocks the next). |
 | `stories/episodes/*.js` | One story each: targets, star words, crew, pages (sentences + scene + alt), quiz. |
-| `stories/decodable.js` | Focus lists (15 GPCs, 55 words), the Autumn 2 sound lists (`AUTUMN2_GPC_IDS`, `AUTUMN2_QUEST_GPC_IDS` for Torch Quest World 6) and the word checker (`unreadableWords`, `gpcHits`, `findGpc`). Curriculum picture words (items with a `sound`) are checked by sounding out, not treated as tricky. |
+| `stories/decodable.js` | Focus lists (15 GPCs, 55 words), the Autumn 2 sound lists (`AUTUMN2_GPC_IDS`, `AUTUMN2_QUEST_GPC_IDS` for Torch Quest World 6), `AUTUMN1_QUEST_GPC_IDS` (World 7), the Dec 2026 gap lists (`CURRENT_GPC_IDS`, `CURRENT_WORDS`) and the word checker (`unreadableWords`, `gpcHits`, `findGpc`). Curriculum picture words (items with a `sound`) are checked by sounding out, not treated as tricky. |
 | `stories/robots.js` | SVG cast: `robotSVG(id, { mode: 'robot' | 'vehicle', holding })`. |
 | `stories/reader.js` | `initRobotStories(container, words, onBack)`: shelf, meet page, reader, quiz, reward, progress (`y1Stories`). Background list `BACKGROUNDS`. |
 | `public/stories/bg/*.webp` | AI-generated backgrounds (no characters or text). |
@@ -103,13 +104,13 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 
 | File | Role |
 | --- | --- |
-| `quest/content.js` | `WORLDS` → levels → items (6 worlds), each world's skill settings (plates, gate floor, flag, obstacles, boss incl. `look` / `phases` / `drops`, World 6 `intro`), `HOMOPHONES`, `NEAR_SOUNDS` (vowel pairs the voice blurs, e.g. tool/tall: kept out of hear-it gates and spoken slower), `DISTRACTOR_WORDS` (older wrong-plate list). `LEVELS` is every stage in order (5 levels + boss per world). |
-| `quest/mastery.js` | Pure logic: tiers (Scrap → Gold), 3 ticks to go up, one tier per day, rust, `pickGateItems`, level / world / boss-door unlocks, `doorGoal` (which of a world's words still need to go up for its door). Storage `y1Quest`. |
+| `quest/content.js` | `WORLDS` → levels → items (7 worlds), each world's skill settings (plates, gate floor, flag, obstacles, boss incl. `look` / `phases` / `drops`, World 6–7 `intro`), `HOMOPHONES`, `NEAR_SOUNDS` (vowel pairs the voice blurs, e.g. tool/tall: kept out of hear-it gates and spoken slower), `DISTRACTOR_WORDS` (older wrong-plate list). `LEVELS` is every stage in order (5 levels + boss per world). |
+| `quest/mastery.js` | Pure logic: tiers (Scrap → Gold), 3 ticks to go up, one tier per day, rust, `pickGateItems` (review prefers words on the latest school gap sheet), level / world / boss-door unlocks, `doorGoal` (which of a world's words still need to go up for its door). Storage `y1Quest`. |
 | `quest/gates.js` | Pure logic: builds a gate's plates for a word at a tier (hear it, look-alikes, flash-and-find, Gold sentence) with the fair-plate rules (design §5a): same first letter, same length, same ending where possible, no odd-one-in, no sound-alikes; alien words only for two-letter words. |
 | `quest/wordbank.js` | `WORD_BANK`: ~600 wrong-plate words (not targets, not from school, never scored; see below). Add words here if the alien-word test names a 3+ letter target. |
 | `quest/run.js` | Pure logic: one attempt at a level: hearts, one answer per gate, mid-level flag, stars, overheat guard, Turbo (3 right in a row), ramp (5 in a row). |
 | `quest/rewards.js` | Mystery crate roll at the flag (bolts, big bolts, sticker; bosses always a sticker). |
-| `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`); World 6 adds three: `springs` to a sky path of `platforms`, lava `chasms` with a bobbing stone, stompable `drones`. Scorch (World 6 boss) is a dragon sprite with 3 phases (`bossPhase`). |
+| `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`); World 6 adds three: `springs` to a sky path of `platforms`, lava `chasms` with a bobbing stone, stompable `drones`; World 7 adds rolling `boulders`. Scorch (World 6 boss, a dragon) and Skyjaw (World 7, a pterodactyl) have 3 phases (`bossPhase`, sprites in `BOSS_LOOKS`). |
 | `quest/story.js` | `STORY`: the Quest Log, one decodable sentence per stage (keyed by level id) that tells the quest and leads up to each boss; `STORY_NAMES`. Shown after the Forge, before the crate (design §13h). |
 | `quest/index.js` | `initTorchQuest(container, words, onBack)`: world map, level, plates, Turbo meter, boss fuse, power-down, flag, Forge, Quest Log sentence, mystery crate, Story so far and Training Bay screens. |
 | `test-quest.js` | Rules, a guessing bot (must almost never finish a level) and screen tests (part of `npm test`). |
@@ -118,7 +119,8 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 - **Target words** are what he is learning: the only words that are spoken, tested, scored and
   turned into word blocks. They come **only** from the school lists: the focus words and focus
   sounds in `docs/curriculum/year1-focus-weak-spots.md` (Worlds 1–5) and three Autumn 2 sounds,
-  a-e, i-e, o-e (World 6, `docs/curriculum/year1-autumn-term-2.md`), via `phonics/curriculum.js`,
+  a-e, i-e, o-e (World 6, `docs/curriculum/year1-autumn-term-2.md`) and five Dec 2026 gap-sheet sounds,
+  ay, ir, ie, ea, aw (World 7, `docs/curriculum/year1-focus-dec-2026.md`), via `phonics/curriculum.js`,
   with each sound practised through decodable example words. They live in `WORLDS` in
   `quest/content.js`.
 - **Wrong-plate words** are never the answer, never taught and never scored. They exist so

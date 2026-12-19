@@ -137,6 +137,10 @@ Mr, Mrs, your, should, would, could, asked, house, mouse, water, want.
 
 ### Phase 3 – Torch Quest World 7 “sound families” (large)
 
+> **Built** as *Fossil Canyon* (dinosaur dig, parent's choice): see `docs/torch-quest-design.md` §8d.
+> The tricky words were left out of World 7 (they are already World 1–5 items; the review bias
+> brings them back instead), each sound has 6 words, and the new terrain is rolling boulders.
+
 1. **School sounds** (`stories/decodable.js`): add `AUTUMN1_QUEST_GPC_IDS = ['ay', 'ir', 'ie',
    'ea', 'aw']` (like `AUTUMN2_QUEST_GPC_IDS`).
 2. **World 7** (`quest/content.js`, new level ids `7-1`…`7-5`, never renumbered). Each level

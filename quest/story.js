@@ -9,7 +9,7 @@
 // To change a sentence, keep those rules and run `npm test`.
 
 // Names, taught by the picture and read aloud on tap like any word.
-export const STORY_NAMES = ['Torch', 'Clunk', 'Hook', 'Grabber', 'Drizzle', 'Shade', 'Gusher', 'Darkstorm', 'Scorch'];
+export const STORY_NAMES = ['Torch', 'Clunk', 'Hook', 'Grabber', 'Drizzle', 'Shade', 'Gusher', 'Darkstorm', 'Scorch', 'Skyjaw'];
 
 export const STORY = {
     // World 1 · Scrap Yard
@@ -53,7 +53,14 @@ export const STORY = {
     '6-3': { emoji: '💨', text: 'Torch got a note on a stone. Smoke is near!' },
     '6-4': { emoji: '🔥', text: 'Hide! A flame came from the peak. Shake it off!' },
     '6-5': { emoji: '🌋', text: 'Be brave, Torch! Scorch is at the top of the peak.' },
-    '6-boss': { emoji: '🏆', text: 'Scorch spoke: "You win!" Torch is the Dragon Peak champ!' }
+    '6-boss': { emoji: '🏆', text: 'Scorch spoke: "You win!" Torch is the Dragon Peak champ!' },
+    // World 7 · Fossil Canyon
+    '7-1': { emoji: '🦴', text: 'Torch and Clunk dig in the clay all day.' },
+    '7-2': { emoji: '🐦', text: 'A bird sat on a bone. Was it the first one?' },
+    '7-3': { emoji: '🥧', text: 'Clunk tried a pie and some fries. Yum!' },
+    '7-4': { emoji: '🏖️', text: 'Torch had tea on the beach next to the sea.' },
+    '7-5': { emoji: '🐾', text: 'Torch saw a big paw and a claw. Skyjaw is near!' },
+    '7-boss': { emoji: '🦖', text: 'Skyjaw gave a big yawn and fell in the dirt. Torch wins!' }
 };
 
 // The sentence's words in order, with the punctuation kept on each word for display.
