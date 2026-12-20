@@ -22,10 +22,13 @@ const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await impo
 const { rollCrate } = await import('./quest/rewards.js');
 const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
 const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR } = await import('./quest/runner.js');
-const { initTorchQuest } = await import('./quest/index.js');
+const questModule = await import('./quest/index.js');
+// Tests read instantly: the Quest Log's "too fast to have read it" guard is off unless a test sets it.
+const initTorchQuest = (el, words, back, o = {}) => questModule.initTorchQuest(el, words, back, { readMsPerWord: 0, ...o });
 const { STORY, STORY_NAMES, storyWords, bare } = await import('./quest/story.js');
 const { findItem } = await import('./phonics/curriculum.js');
 const d = await import('./stories/decodable.js');
+const { ROBOTS } = await import('./stories/robots.js');
 
 let failures = 0;
 async function test(name, fn) {
@@ -42,12 +45,19 @@ async function test(name, fn) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // After the flag: hammer any forge blocks, read the Quest Log, open the mystery crate, then the results screen.
 async function throughRewards(el) {
-    const SEL = '#tq-hammer, #tq-forged, #tq-read, #tq-crate, #tq-continue';
-    for (let guard = 0; guard < 20 && el.querySelector(SEL); guard++) {
+    const SEL = '#tq-hammer, #tq-forged, #tq-read, .tq-check-opt[data-ok]:not([disabled]), #tq-crate, #tq-continue';
+    for (let guard = 0; guard < 60; guard++) {
         const btn = el.querySelector(SEL);
-        btn.click();
-        await sleep(2);
+        if (btn) btn.click();
+        else if (el.querySelector('.tq-stars')) break;
+        await sleep(5);
     }
+}
+// The Quest Log: "I read it!", then the right picture for the question (first time: the crate follows).
+async function readQuestLog(el) {
+    el.querySelector('#tq-read').click();
+    el.querySelector('.tq-check-opt[data-ok]').click();
+    for (let i = 0; i < 20 && !el.querySelector('#tq-crate'); i++) await sleep(5);
 }
 const fresh = () => ({ items: {}, levels: {}, bolts: 0 });
 const DAY = 24 * 60 * 60 * 1000;
@@ -967,7 +977,7 @@ await test('screens: power down shows the missed words; the flag saves stars and
     toGate();
     assert.strictEqual(game.mode, 'finish');
     assert.ok(el.querySelector('#tq-read'), 'a Quest Log sentence at the flag');
-    el.querySelector('#tq-read').click();
+    await readQuestLog(el);
     assert.ok(el.querySelector('#tq-crate'), 'then a mystery crate');
     await throughRewards(el);
     assert.ok(el.querySelector('.tq-stars').textContent.includes('★★★'));
@@ -1278,7 +1288,7 @@ await test('screens: a block that goes up is hammered in the Forge, then the cra
         el.querySelector('#tq-forged').click();
     }
     assert.ok(el.querySelector('#tq-read'), 'then the Quest Log');
-    el.querySelector('#tq-read').click();
+    await readQuestLog(el);
     assert.ok(el.querySelector('#tq-crate'), 'then the mystery crate');
     const before = JSON.parse(localStorage.getItem('y1Quest')).bolts;
     el.querySelector('#tq-crate').click();
@@ -1320,7 +1330,7 @@ await test('quest log: every stage has a short sentence he can read, using its o
     for (const w of LEVELS.filter(l => l.boss)) assert.ok(STORY[w.id].text.includes(w.name), `${w.id}: the boss sentence names ${w.name}`);
 });
 
-await test('quest log: after the flag, a tappable sentence; read-to-me waits; "I read it" goes on to the crate', async () => {
+await test('quest log: after the flag, a tappable sentence; read-to-me waits; after hearing it, the check gives bolts, not the crate', async () => {
     const el = document.body.appendChild(document.createElement('div'));
     let clock = T0;
     const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, storyHintMs: 30, autoStart: false, autoJump: true, rng: mulberry32(11), seed: 5, now: () => (clock += 1000) });
@@ -1345,7 +1355,13 @@ await test('quest log: after the flag, a tappable sentence; read-to-me waits; "I
     el.querySelector('#tq-readme').click();
     assert.ok(el.querySelector('#tq-read'), 'hearing it does not skip the screen');
     el.querySelector('#tq-read').click();
-    assert.ok(el.querySelector('#tq-crate'), 'then the mystery crate');
+    assert.ok(el.querySelector('.tq-check-opt'), 'then a question about the sentence');
+    el.querySelector('.tq-check-opt[data-ok]').click();
+    await sleep(10);
+    assert.ok(!el.querySelector('#tq-crate'), 'after Read it to me: no crate');
+    assert.ok(/bolts/.test(el.querySelector('.tq-story-help').textContent), 'but a few bolts');
+    el.querySelector('#tq-continue').click();
+    assert.ok(el.querySelector('.tq-stars'), 'then the results');
     await throughRewards(el);
     // The map's Story so far lists what he has read, in order.
     el.querySelector('#tq-map').click();
@@ -1355,6 +1371,76 @@ await test('quest log: after the flag, a tappable sentence; read-to-me waits; "I
     assert.ok(lines[0].textContent.includes(STORY['1-1'].text));
     el.querySelector('#tq-map').click();
     assert.ok(el.querySelector('.tq-map'));
+});
+
+await test('quest log: every sentence has a check: a question and three different pictures, none the sentence picture', () => {
+    for (const l of LEVELS) {
+        const { emoji, check } = STORY[l.id];
+        assert.ok(check && check.ask && /\?$/.test(check.ask), `${l.id}: a question`);
+        assert.strictEqual(check.options.length, 3, `${l.id}: three pictures`);
+        assert.strictEqual(new Set(check.options).size, 3, `${l.id}: all different`);
+        assert.ok(!check.options.includes(emoji), `${l.id}: no option is the sentence's own picture`);
+        for (const o of check.options) {
+            const m = /^(robot|vehicle):(\w+)$/.exec(o);
+            if (m) assert.ok(ROBOTS[m[2]], `${l.id}: unknown robot ${m[2]}`);
+            else assert.ok(!/[A-Za-z]/.test(o), `${l.id}: picture options are pictures, not words (${o})`);
+        }
+    }
+});
+
+// Finish level 1-1 and get to the Quest Log.
+async function toQuestLog(extra = {}) {
+    const el = document.body.appendChild(document.createElement('div'));
+    let clock = T0;
+    const quest = questModule.initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, storyHintMs: 30, readMsPerWord: 0, autoStart: false, autoJump: true, rng: mulberry32(11), seed: 5, now: () => (clock += 1000), ...extra });
+    const { game, run } = quest.startLevel(0);
+    for (let i = 0; i < 8 && game.mode !== 'finish'; i++) {
+        while (game.mode === 'run') game.step(1 / 120);
+        await sleep(3);
+        if (game.mode === 'finish') break;
+        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        await sleep(3);
+    }
+    while (game.mode === 'run') game.step(1 / 120);
+    for (let guard = 0; guard < 10 && el.querySelector('#tq-hammer, #tq-forged'); guard++) el.querySelector('#tq-hammer, #tq-forged').click();
+    return el;
+}
+
+await test('quest log: "I read it!" tapped too soon does not count', async () => {
+    const el = await toQuestLog({ readMsPerWord: 1000 });
+    el.querySelector('#tq-read').click();
+    assert.ok(!el.querySelector('.tq-check-opt'), 'no question yet');
+    assert.ok(/Read it first/.test(el.querySelector('.tq-story-help').textContent));
+});
+
+await test('quest log: right first time opens the crate; the question hides the picture and offers three pictures', async () => {
+    const el = await toQuestLog();
+    el.querySelector('#tq-read').click();
+    assert.ok(el.querySelector('.tq-story-emoji').hidden, 'the sentence picture is hidden for the check');
+    assert.strictEqual(el.querySelectorAll('.tq-story .tq-word').length, storyWords(STORY['1-1'].text).length, 'the sentence stays to re-read');
+    const opts = el.querySelectorAll('.tq-check-opt');
+    assert.strictEqual(opts.length, 3);
+    assert.strictEqual(el.querySelectorAll('.tq-check-opt[data-ok]').length, 1);
+    assert.ok(el.querySelector('.tq-story-help').textContent.includes(STORY['1-1'].check.ask));
+    el.querySelector('.tq-check-opt[data-ok]').click();
+    await sleep(10);
+    assert.ok(el.querySelector('#tq-crate'), 'the mystery crate');
+});
+
+await test('quest log: a wrong picture greys out; finding it after that gives bolts, not the crate', async () => {
+    const el = await toQuestLog();
+    el.querySelector('#tq-read').click();
+    const wrong = el.querySelector('.tq-check-opt:not([data-ok])');
+    wrong.click();
+    assert.ok(wrong.disabled, 'that picture is out');
+    assert.ok(el.querySelector('.tq-check-opt[data-ok]:not([disabled])'), 'he can keep looking');
+    const before = JSON.parse(localStorage.getItem('y1Quest')).bolts || 0;
+    el.querySelector('.tq-check-opt[data-ok]').click();
+    await sleep(10);
+    assert.ok(!el.querySelector('#tq-crate'), 'no crate');
+    assert.strictEqual(JSON.parse(localStorage.getItem('y1Quest')).bolts, before + questModule.CHECK_BOLTS);
+    el.querySelector('#tq-continue').click();
+    assert.ok(el.querySelector('.tq-stars'), 'then the results');
 });
 
 await test('quest log: no Story so far button before any stage is finished', () => {

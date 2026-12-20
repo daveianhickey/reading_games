@@ -10,6 +10,16 @@ import { createRun, createTapGuard, MAX_HEARTS, CHECKPOINT_AFTER, TURBO_STREAK, 
 import { buildCourse } from './level.js';
 import { createGame, VIEW } from './runner.js';
 import { STORY, storyWords, bare } from './story.js';
+import { robotSVG } from '../stories/robots.js';
+
+// Bolts for a Quest Log check found with help (a first-time right answer opens the crate instead).
+export const CHECK_BOLTS = 5;
+
+// A Quest Log check picture: an emoji, or robot:<id> / vehicle:<id> from the cast.
+function checkPicture(opt) {
+    const m = /^(robot|vehicle):(\w+)$/.exec(opt);
+    return m ? `<span class="tq-check-bot">${robotSVG(m[2], { mode: m[1], title: false })}</span>` : `<span class="tq-check-emoji">${opt}</span>`;
+}
 
 // Say a word, slower when it has a near-sound partner (tool / tall) so the vowel is clearer.
 const sayWord = w => say(w, { rate: speechRate(w) });
@@ -58,6 +68,14 @@ const CSS = `
 .tq-story { max-width: 90cqw; gap: 1.2cqw 1.4cqw; align-items: center; }
 .tq-story .tq-word { min-height: max(48px, 6.6cqw); font-size: 4.6cqw; padding: 0 1.8cqw; }
 .tq-story-emoji { font-size: 6cqw; line-height: 1; }
+.tq-checking .tq-story .tq-word { font-size: 3.4cqw; min-height: max(44px, 5cqw); }
+.tq-checking h2 { display: none; }
+.tq-check-opt { width: 17cqw; height: 13cqw; min-height: 64px; border-radius: 2cqw; border: .6cqw solid #1d2433; background: #f4f1e8; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: .8cqw; }
+.tq-check-opt.right { border-color: #2ecc71; box-shadow: 0 0 2cqw #2ecc71; }
+.tq-check-emoji { font-size: 8cqw; line-height: 1; }
+.tq-check-bot { display: block; width: 100%; height: 100%; }
+.tq-check-bot svg { width: 100%; height: 100%; display: block; }
+.tq-ask { padding: .4cqw 1.4cqw; }
 .tq-story + p { font-size: 2.6cqw; }
 .tq-log { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
 .tq-log li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 14px; }
@@ -176,6 +194,8 @@ const CSS = `
   .tq-story .tq-word { font-size: 7.5cqw; min-height: 12cqw; padding: 0 2.5cqw; }
   .tq-story-emoji { font-size: 10cqw; }
   .tq-story + p { font-size: 4.2cqw; }
+  .tq-checking .tq-story .tq-word { font-size: 5.5cqw; min-height: 8cqw; }
+  .tq-check-opt { width: 26cqw; height: 22cqw; }
 }
 @media (prefers-reduced-motion: reduce) { .tq-plate, .tq-hearts span { transition: none; } }
 `;
@@ -676,31 +696,80 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             showForge(promoted, () => showStory(() => showCrate(showResults)));
         }
 
-        // Quest Log (design §13h): one sentence of the story to read before the crate. Each word
-        // can be tapped to hear it; "Read it to me" only appears after a pause, so he tries first.
-        // Nothing is scored and nothing is lost: "I read it!" always goes on.
+        // Quest Log (design §13h, check: docs/bot-battle-design.md §7): one sentence of the story to
+        // read before the crate. Each word can be tapped to hear it; "Read it to me" only appears
+        // after a pause. "I read it!" only counts once there has been time to read, then a spoken
+        // question with three pictures checks he understood. Right first time, without "Read it to
+        // me": the mystery crate. Otherwise he keeps trying, and gets a few bolts instead.
         function showStory(done) {
             const story = STORY[level.id];
             if (!story) return done();
+            const perWord = opts.readMsPerWord ?? 350;
+            const words = storyWords(story.text);
+            const shownAt = Date.now();
+            let heard = false;
             overlay.hidden = false;
             overlay.innerHTML = `
                 <h2>📜 Quest Log</h2>
-                <div class="tq-row tq-story" role="group" aria-label="Read the sentence"><span class="tq-story-emoji" aria-hidden="true">${story.emoji}</span>${storyWords(story.text).map(w =>
+                <div class="tq-row tq-story" role="group" aria-label="Read the sentence"><span class="tq-story-emoji" aria-hidden="true">${story.emoji}</span>${words.map(w =>
                     `<button class="tq-word" data-word="${bare(w)}">${w.replace(/"/g, '&quot;')}</button>`).join('')}</div>
-                <p>Can you read it? Tap a word for help.</p>
-                <div class="tq-row">
+                <p class="tq-story-help">Can you read it? Tap a word for help.</p>
+                <div class="tq-row tq-story-btns">
                     <button class="tq-btn alt" id="tq-readme" hidden>🔊 Read it to me</button>
                     <button class="tq-btn" id="tq-read">I read it! ⭐</button>
                 </div>`;
             overlay.querySelectorAll('.tq-word').forEach(b => b.addEventListener('click', () => sayWord(b.dataset.word)));
             const readMe = overlay.querySelector('#tq-readme');
             later(() => { readMe.hidden = false; }, opts.storyHintMs ?? 5000);
-            readMe.addEventListener('click', () => say(story.text));
-            overlay.querySelector('#tq-read').addEventListener('click', () => {
+            readMe.addEventListener('click', () => { heard = true; say(story.text); });
+            const readBtn = overlay.querySelector('#tq-read');
+            readBtn.addEventListener('click', () => {
+                if (Date.now() - shownAt < words.length * perWord) {
+                    overlay.querySelector('.tq-story-help').textContent = 'Read it first! One word at a time.';
+                    say('Read it first!');
+                    return;
+                }
                 sfx.powerUp();
-                say(story.text);
-                done();
-            }, { once: true });
+                if (!story.check) { say(story.text); return done(); }
+                showCheck();
+            });
+
+            function showCheck() {
+                const { ask, options } = story.check;
+                let tries = 0;
+                const order = options.map((_, i) => i).sort(() => rng() - 0.5);
+                overlay.querySelector('.tq-story-emoji').hidden = true;
+                overlay.classList.add('tq-checking');
+                overlay.querySelector('.tq-story-help').innerHTML = `<button class="tq-btn alt tq-ask" aria-label="Hear the question">🔊</button> ${ask}`;
+                overlay.querySelector('.tq-story-btns').innerHTML = order.map(i =>
+                    `<button class="tq-check-opt" data-opt="${i}"${i === 0 ? ' data-ok="1"' : ''} aria-label="Answer ${order.indexOf(i) + 1}">${checkPicture(options[i])}</button>`).join('');
+                overlay.querySelector('.tq-ask').addEventListener('click', () => say(ask));
+                say(ask);
+                overlay.querySelectorAll('.tq-check-opt').forEach(b => b.addEventListener('click', () => {
+                    if (b.disabled) return;
+                    tries++;
+                    if (b.dataset.ok !== '1') {
+                        sfx.boing();
+                        b.disabled = true;
+                        b.style.opacity = '.35';
+                        overlay.querySelector('.tq-story-help').innerHTML = `<button class="tq-btn alt tq-ask" aria-label="Hear the question">🔊</button> Read it again. ${ask}`;
+                        overlay.querySelector('.tq-ask').addEventListener('click', () => say(ask));
+                        say(`Read it again. ${ask}`);
+                        return;
+                    }
+                    sfx.lock();
+                    b.classList.add('right');
+                    overlay.querySelectorAll('.tq-check-opt').forEach(o => { o.disabled = true; });
+                    say(story.text);
+                    if (tries === 1 && !heard) return later(() => { overlay.classList.remove('tq-checking'); done(); }, opts.feedbackMs ?? 1200);
+                    // Found it with help: a few bolts, no crate.
+                    state.bolts = (state.bolts || 0) + CHECK_BOLTS;
+                    saveState(state);
+                    overlay.querySelector('.tq-story-help').textContent = `+${CHECK_BOLTS} bolts. Read it yourself first time for a mystery crate!`;
+                    overlay.querySelector('.tq-story-btns').insertAdjacentHTML('beforeend', '<button class="tq-btn" id="tq-continue">Next ▶</button>');
+                    overlay.querySelector('#tq-continue').addEventListener('click', () => { overlay.classList.remove('tq-checking'); showResults(); }, { once: true });
+                }));
+            }
         }
 
         // The Forge: he hammers each new block into its metal (design §13b).
