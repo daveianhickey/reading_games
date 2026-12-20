@@ -18,6 +18,9 @@ export const RESPAWN_BACK = 140; // was 55: he came back too close to the hole
 export const SPRING_V = -340;    // a spring pad's launch speed: high enough for the sky path (World 6)
 const STOMP_V = -230;            // bounce off a stomped drone
 export const STOMP_BOLTS = 3;
+// Jet mode: all three hearts at the last gate. Torch transforms into a jet and flies the last
+// stretch to the flag, over everything, along a trail of sky bolts, then lands by the flag.
+export const PLANE_SPEED = 190, PLANE_Y = GROUND_Y - 78, PLANE_EXTRA = 520;
 export const BOULDER_V = 45;     // a boulder's rolling speed towards him (World 7)
 export const BOULDER_NEAR = 170; // it starts rolling when he is this close
 
@@ -53,6 +56,18 @@ const CAR = [
     'DDKKKDDDDDDKKKDD',
     '..KGK......KGK..',
     '...K........K...'
+];
+// Jet mode, 20×9: Torch as a little red jet with yellow wings.
+const PLANE = [
+    '..Y.................',
+    '..YY.....RRRRR......',
+    '..YRRRRRRRBBBBRR....',
+    'RRRRRRRRRRBBKBBRRR..',
+    'DRRRRRRRRRRRRRRRRRRY',
+    '.DDDDYYYYYYYYDDDDDD.',
+    '.......YYYYYY.......',
+    '........YYYY........',
+    '.........KK.........'
 ];
 const COLORS = { R: '#e8402f', D: '#9c1f1a', Y: '#ffd23f', B: '#7fe3ff', K: '#1d2433', G: '#9aa5b1' };
 
@@ -175,6 +190,7 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
     let flight = null; // { t, total } while the car is in the air off a ramp
     let sparkle = 0;
     let standing = null; // platform under his feet
+    let planeT = 0;
     const bossHit = { t: 0 };
     let raf = null, last = 0;
 
@@ -189,6 +205,17 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
         // Reading streak reward: faster and pulls in bolts. Boxes still have to be jumped.
         setTurbo(on) { game.turbo = !!on; },
         get flying() { return !!flight; },
+        plane: false,
+        // All three hearts at the last gate: jet mode to the flag. The course gets a longer last
+        // stretch with a trail of sky bolts, so the flight is long enough to enjoy.
+        setPlane() {
+            if (game.plane) return;
+            game.plane = true; game.turbo = false; flight = null; planeT = 0;
+            const from = Math.max(torch.x + 60, course.flagX - 60);
+            course.flagX += PLANE_EXTRA;
+            course.length = (course.length || 0) + PLANE_EXTRA;
+            for (let x = from; x < course.flagX - 160; x += 26) course.bolts.push({ x, y: PLANE_Y - 4 + Math.round(Math.sin(x / 40) * 10), taken: false });
+        },
 
         // Five right in a row: a ramp just past the gate he is at. The stretch it covers is
         // cleared of holes and crates, and a trail of bolts follows the jump.
@@ -237,6 +264,24 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
             jumpBuffer = Math.max(0, jumpBuffer - dt);
             // After a fall he stands still for a moment, so he can see the hole coming.
             if (ready > 0) { ready -= dt; return; }
+            if (game.plane) {
+                // Jet: nothing on the ground can touch him. Up, along, and down by the flag.
+                planeT += dt;
+                knock = 0;
+                torch.x += PLANE_SPEED * dt;
+                const landing = course.flagX - torch.x < 150;
+                torch.y += ((landing ? GROUND_Y : PLANE_Y) - torch.y) * Math.min(1, dt * 2.5);
+                torch.vy = 0;
+                torch.grounded = landing && torch.y > GROUND_Y - 1;
+                for (const b of course.bolts) {
+                    if (b.taken || Math.abs(b.x - torch.x) > 22 || Math.abs(b.y - (torch.y - 8)) > 26) continue;
+                    b.taken = true;
+                    game.bolts++;
+                    hooks.onBolt?.(game.bolts);
+                }
+                if (torch.x >= course.flagX) { torch.y = GROUND_Y; mode = 'finish'; hooks.onFinish?.(); }
+                return;
+            }
             if (knock > 0) { knock -= dt; torch.x -= 90 * dt; } else torch.x += (game.turbo ? TURBO_SPEED : SPEED) * dt;
 
             if (autoJump && torch.grounded) {
@@ -608,7 +653,26 @@ export function createGame({ course, canvas, hooks = {}, autoJump = false, theme
                 }
             }
             // Torch
-            if (game.turbo && (blink <= 0 || Math.floor(time * 12) % 2)) {
+            if (game.plane) {
+                const x = Math.floor(torch.x - cam - 20), y = Math.floor(torch.y - 18);
+                // Jet flame and a vapour trail.
+                for (let k = 0; k < 3; k++) {
+                    const len = 8 + Math.floor(hash(Math.floor(time * 30) + k) * 12);
+                    ctx.fillStyle = k === 1 ? '#ffd23f' : '#ff7a1a';
+                    ctx.fillRect(x - len, y + 6 + k * 2, len, 2);
+                }
+                ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                for (let k = 1; k < 6; k++) ctx.fillRect(x - 20 - k * 14, y + 8 + Math.round(Math.sin(time * 6 + k) * 2), 10, 2);
+                drawSprite(ctx, PLANE, x, y);
+                if (planeT < 0.6) {
+                    // The transform: a burst of sparks.
+                    ctx.fillStyle = '#ffd23f';
+                    for (let k = 0; k < 10; k++) {
+                        const ang = (k / 10) * Math.PI * 2, d = 6 + planeT * 60;
+                        ctx.fillRect(Math.floor(x + 20 + Math.cos(ang) * d), Math.floor(y + 9 + Math.sin(ang) * d * 0.7), 2, 2);
+                    }
+                }
+            } else if (game.turbo && (blink <= 0 || Math.floor(time * 12) % 2)) {
                 const x = Math.floor(torch.x - cam - 16), y = Math.floor(torch.y - 18);
                 // Flame trail.
                 for (let k = 0; k < 3; k++) {
