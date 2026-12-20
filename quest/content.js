@@ -3,12 +3,17 @@
 // a few decodable words that carry it (ch:chop). Level ids are saved progress: never
 // renumber a level that has shipped.
 import { findItem } from '../phonics/curriculum.js';
+import { CLUES } from './clues.js';
 
 const tricky = w => {
     const item = findItem(`w-${w.toLowerCase()}`);
     return { id: item.id, word: item.word, kind: 'tricky', clue: item.clue, emoji: item.emoji };
 };
-const sound = (gpc, w) => ({ id: `${gpc}:${w}`, word: w, kind: 'gpc', gpc });
+// Sound words get their Gold sentence from quest/clues.js (not: look-alikes that would also fit).
+const sound = (gpc, w) => {
+    const [emoji, clue, not] = CLUES[w] || [];
+    return { id: `${gpc}:${w}`, word: w, kind: 'gpc', gpc, ...(clue ? { clue, emoji } : {}), ...(not ? { not } : {}) };
+};
 
 // level(id, needStars, tricky words, { gpc: [decodable words] })
 // needStars: stars needed in this world before the level opens.
@@ -166,7 +171,7 @@ export const HOMOPHONES = [
 ];
 // Words that only differ by a close vowel (oo vs u / a / o / oa), which the browser voice
 // blurs: "tool" and "tall", "pool" and "pull" sound alike (parent's report). A hear-it gate
-// never puts them together; look-only gates (flash, sentence) may, because there the letters
+// never puts them together; look-only gates (the Gold sentence) may, because there the letters
 // are the test. Their words are also spoken a little slower, to stretch the vowel.
 export const NEAR_SOUNDS = [
     ['tool', 'tall'], ['cool', 'call'], ['fool', 'fall', 'full'], ['pool', 'pull'],
