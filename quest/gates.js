@@ -1,10 +1,12 @@
 // Torch Quest word gates (pure logic). See docs/torch-quest-design.md §4 and §5a.
 //   tier 0 Scrap:  hear it, find it among words that start the same but differ a lot after that
 //   tier 1 Copper: hear it, find it among look-alikes (one or two letters different)
-//   tier 2 Silver: flash and find among look-alikes: the word shows and is said, then hides
-//                  (🔊 says it again), so its plates follow the hear-it rules too
-//   tier 3 Gold:   read it cold: a sentence with a gap and a picture, no voice
-//                  (words with no clue sentence get flash and find)
+//   tier 2 Silver: read it, then find what it says: the word shows, silent, and stays; the
+//                  plates are 🔊 buttons that say the word and its look-alikes. He has to read
+//                  it to know which one to pick (decoding), so nothing on screen can be copied.
+//                  The plates are heard, so they follow the hear-it rules.
+//   tier 3 Gold:   read it cold: a sentence with a gap and a picture, no voice. Tricky words use
+//                  the curriculum clue, sound words quest/clues.js.
 //
 // Fair plates (§5a). He found two shortcuts that skip reading: tap the plate with the right
 // first letter, or tap the plate whose length matches how long the word sounds. So every gate:
@@ -157,8 +159,10 @@ function fairPool(word, near, sentence, hear = false) {
 }
 
 // n wrong plates for a word. near: look-alikes (Copper+) or clearly different (Scrap).
-export function wrongPlates(word, n, rng = Math.random, { near = true, sentence = false, hear = false } = {}) {
+export function wrongPlates(word, n, rng = Math.random, { near = true, sentence = false, hear = false, avoid = [] } = {}) {
     let pool = fairPool(word, near, sentence, hear);
+    // avoid: look-alikes that would also fit this word's sentence (this / that).
+    if (avoid.length) pool = pool.filter(w => !avoid.includes(low(w)));
     const same = hear ? soundsClose : soundsSame;
     const partner = sentence ? HOMOPHONES.find(g => g.includes(low(word)))?.find(w => w !== low(word) && TRICKY_WORDS.has(w)) : null;
     const aliens = alienWords(word);
@@ -196,9 +200,9 @@ export function wrongPlates(word, n, rng = Math.random, { near = true, sentence 
                 if (!chosen.includes(w)) chosen.push(w);
             }
         }
-        const plates = [word, ...chosen.slice(0, n)];
+        const plates = [word, ...chosen.filter(w => !avoid.includes(low(w))).slice(0, n)];
         // Length and first letter are the shortcuts he really used, so they weigh most.
-        const problems = fairnessProblems(plates, word, sentence ? 'sentence' : hear ? 'hear' : 'flash')
+        const problems = fairnessProblems(plates, word, sentence ? 'sentence' : hear ? 'hear' : 'look')
             .reduce((sum, p) => sum + (/odd one in/.test(p) ? 1 : 3), 0);
         if (!best || problems < best.problems) best = { plates, problems };
         if (!problems) break;
@@ -221,14 +225,16 @@ export function unlikeWords(word, n, rng = Math.random) {
 
 export function gateMode(item, tier) {
     if (tier >= 3 && item.clue) return 'sentence';
-    if (tier >= 2) return 'flash';
+    if (tier >= 2) return 'read';
     return 'hear';
 }
 
 // avoidIndex: a plate position the right answer must not take (it was there twice running).
 export function buildGate(item, tier, rng = Math.random, avoidIndex = -1, plates = PLATES) {
     const mode = gateMode(item, tier);
-    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence: mode === 'sentence', hear: mode !== 'sentence' }); // flash gates are spoken too
+    const sentence = mode === 'sentence';
+    // Silver (read) plates are spoken, so they follow the hear-it rules too.
+    const wrong = wrongPlates(item.word, plates - 1, rng, { near: tier >= 1, sentence, hear: !sentence, avoid: sentence ? item.not || [] : [] });
     let correctIndex = Math.floor(rng() * plates);
     if (correctIndex === avoidIndex) correctIndex = (correctIndex + 1 + Math.floor(rng() * (plates - 1))) % plates;
     const list = [...wrong];
