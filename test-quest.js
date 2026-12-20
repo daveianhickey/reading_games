@@ -21,7 +21,7 @@ const { letterDiff } = await import('./quest/index.js');
 const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await import('./quest/run.js');
 const { rollCrate } = await import('./quest/rewards.js');
 const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
-const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR } = await import('./quest/runner.js');
+const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR, PLANE_Y, PLANE_EXTRA } = await import('./quest/runner.js');
 const { initTorchQuest } = await import('./quest/index.js');
 const { STORY, STORY_NAMES, storyWords, bare } = await import('./quest/story.js');
 const { findItem } = await import('./phonics/curriculum.js');
@@ -978,6 +978,49 @@ await test('screens: power down shows the missed words; the flag saves stars and
     assert.strictEqual(saved.levels['1-1'].stars, 3);
     assert.ok(saved.bolts > 0);
     assert.ok(el.querySelector('#tq-next'), 'level 2 is now open');
+});
+
+await test('jet: all three hearts at the last gate, Torch flies over everything to the flag', () => {
+    for (let wi = 0; wi < WORLDS.length; wi++) {
+        const course = buildCourse(3 + wi, 8, 4, WORLDS[wi].obstacles);
+        course.gates.forEach(gt => { gt.open = true; });
+        const flag = course.flagX;
+        let bumps = 0, finished = 0, high = GROUND_Y;
+        const game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++, onFinish: () => finished++ } });
+        // Take off from the middle of the course, so there is plenty under him to fly over.
+        Object.assign(game.torch, { x: course.gates[2].x });
+        const bolts = course.bolts.length;
+        game.setPlane();
+        assert.strictEqual(course.flagX, flag + PLANE_EXTRA, 'a longer last stretch to fly');
+        assert.ok(course.bolts.length > bolts + 10, 'a trail of sky bolts');
+        for (let i = 0; i < 120 * 60 && !finished; i++) { game.step(1 / 120); high = Math.min(high, game.torch.y); }
+        assert.strictEqual(finished, 1, `World ${wi + 1}: reached the flag`);
+        assert.strictEqual(bumps, 0, `World ${wi + 1}: nothing on the ground touched him`);
+        assert.ok(high < PLANE_Y + 6, 'he flew high');
+        assert.strictEqual(game.torch.y, GROUND_Y, 'and landed by the flag');
+        assert.ok(course.bolts.filter(b => b.taken && b.y < GROUND_Y - 60).length >= 10, 'collected the sky bolts');
+    }
+});
+
+await test('screens: three hearts at the last gate turns Torch into a jet; a lost heart does not', async () => {
+    for (const miss of [false, true]) {
+        let clock = T0;
+        const el = document.body.appendChild(document.createElement('div'));
+        const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(14), seed: 5, now: () => (clock += 1000) });
+        const { game, run } = quest.startLevel(0);
+        let jetAt = -1;
+        for (let n = 0; n < 8; n++) {
+            while (game.mode === 'run') game.step(1 / 120);
+            await sleep(5);
+            const gate = run.currentGate();
+            el.querySelectorAll('.tq-plate')[miss && n === 7 ? (gate.correctIndex + 1) % 3 : gate.correctIndex].click();
+            if (game.plane && jetAt < 0) { jetAt = n; assert.ok(/JET/.test(el.querySelector('.tq-msg').textContent)); }
+            await sleep(5);
+        }
+        if (miss) assert.strictEqual(jetAt, -1, 'a heart lost: no jet');
+        else assert.strictEqual(jetAt, 7, 'the jet comes with the last gate, never before');
+        el.querySelector('.tq-x')?.click();
+    }
 });
 
 await test('screens: two instant answers in a row make Torch overheat (time, not a heart)', async () => {

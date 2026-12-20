@@ -627,6 +627,12 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 if (goalMsg?.big) sfx.fanfare();
                 else if (res.healed || res.promoted || res.turboOn) sfx.powerUp();
                 if (res.turboOn) { game.setTurbo(true); sfx.roar(); }
+                // All three hearts at the last gate: Torch transforms into a jet for the flag.
+                if (res.done && run.hearts === MAX_HEARTS) {
+                    game.setPlane();
+                    sfx.roar(); sfx.whoosh();
+                    $('.tq-msg').textContent = '✈️ All 3 hearts! Torch transforms into a JET!';
+                }
                 if (res.ramp && run.turbo) { game.addRamp(); sfx.roar(); }
             } else {
                 if (res.turboOff) game.setTurbo(false); // a miss ends Turbo

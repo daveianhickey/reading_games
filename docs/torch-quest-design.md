@@ -658,6 +658,12 @@ Prices are tuned so a good level buys one small thing.
   the landing is always safe. The Turbo meter has 5 cells: 3 to Turbo, then 2 blue cells to the
   ramp. A ramp only launches the car; if Turbo has ended it is just ground. Code: `RAMP_STREAK`
   in `quest/run.js`, `addRamp` in `quest/runner.js`.
+- **Jet to the flag (parent's request, Dec 2026), built.** If he answers the last gate of a stage
+  with all three hearts (a heart healed back counts), Torch transforms into a little red jet
+  (“✈️ All 3 hearts! Torch transforms into a JET!”). The last stretch gets longer (+520 px) and
+  he flies high over everything along a trail of sky bolts, then lands by the flag. It comes only
+  after the last gate, so it never touches the plates, and it is earned by reading: a lost heart
+  means no jet. Works on boss stages too. Code: `setPlane` in `quest/runner.js`.
 - **The Forge (13b), built.**
   - At the flag, each word that went up a tier this run gets a forge screen: the block sits on an anvil in its old metal, and he taps 🔨 three times (sparks, clangs).
   - It comes out in its new metal with a glow, and the word is said aloud.
