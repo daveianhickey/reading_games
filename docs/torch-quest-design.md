@@ -713,9 +713,13 @@ test and no pressure, so his confidence with sentences grows alongside his word 
   so the crate is earned by reading. The flow is flag → Forge → Quest Log → crate → results.
 - **The screen:** “📜 Quest Log”, a picture, and the sentence in big Andika letters, one button
   per word. Tapping a word says it (the same help as the level card). A **🔊 Read it to me**
-  button only appears after 5 seconds, so he tries first. **I read it! ⭐** says the whole sentence
-  back as a reward and goes on. Nothing is scored, timed or lost; replaying a level shows it again,
-  which is fine (re-reading is good practice).
+  button only appears after 5 seconds, so he tries first. **I read it! ⭐** only counts once the
+  sentence has been up long enough to read (0.35 s a word).
+- **The check (Dec 2026, `docs/bot-battle-design.md` §7):** he had learned to tap *I read it!*
+  without reading. Now a spoken question follows (*Who fell into the junk?*) with three pictures;
+  the sentence stays up, its picture hides. Right first time, without *Read it to me*: the mystery
+  crate. Otherwise he keeps trying until he finds it, and gets 5 bolts instead of the crate.
+  Nothing else is lost; replaying a level shows it again (re-reading is good practice).
 - **The story:** the 42 sentences tell the quest in order. Each world's levels lead up to its boss
   (Grabber on top of the junk, Drizzle on the roof, Shade hiding in the dark…), and each boss
   sentence says how Torch won. World 6 ends with Scorch: *“You win!” Torch is the Dragon Peak

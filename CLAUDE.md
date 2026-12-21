@@ -46,6 +46,10 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
   short illustrated, page-turning robot stories written around the focus weak spots.
   Story rules, cast, art direction, reader UX, technical plan and open questions.
 
+- `docs/bot-battle-design.md`: design for **Bot Battle** (Game 11, sentence reading) and the
+  Quest Log check in Torch Quest (§7): why sentences went badly, the teaching approach, missions,
+  the rules that stop guessing, and the grown-up summary. Read before changing either.
+
 - `docs/torch-quest-design.md`: design for **Torch Quest** (read before changing it): a
   side-scrolling platform adventure with hearts, a world map and per-word mastery, and a
   Quest Log sentence to read after every stage (§13h). It
@@ -74,7 +78,10 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `games/year1/bifrost-bridge.js` | Game 8 – wh, ph, ew, oe, au, ey words: Thor crosses the rainbow bridge to Asgard. Thunder style; Mjölnir finale. |
 | `games/year1/bot-lab.js` | Game 9 – soft c, y (baby), al words: build a robot, one part per word. Mech style; boot-up finale, named robots. |
 | `games/year1/dino-dig.js` | Game 10 – ay, ou, ie, ea, oy, ir, ue, aw words (Dec 2026 gap sheet): dig a fossil out of a canyon wall, one rock patch per word, with a sound-family card (ay = ai in rain). Dragon Hatch's look in amber; the fossil comes to life as one of six named dinosaurs. |
+| `games/year1/bot-battle.js` | Game 11 – **sentence reading**: read a battle order (*Hook, grab the little blue bot.*) and carry it out; the Robot Crew transform and beat Darkstorm's Storm Bots. Six missions, three shields, the order is never spoken before he acts. Design: `docs/bot-battle-design.md`. |
+| `games/year1/orders.js` | Bot Battle pure logic: `MISSIONS`, `makeOrder` (every word decides a choice), `checkOrder`, `createBattle` (shields, scans, stars), progress `y1Battle` with a grown-up summary of the log. |
 | `test-year1.js` | jsdom tests (`npm test`). |
+| `test-battle.js` | Bot Battle tests, incl. a guessing bot that must win under 5% of missions (part of `npm test`). |
 
 ### Robot Stories code map
 
@@ -112,7 +119,7 @@ Reading games for young children, built with vanilla JS + Vite (no framework).
 | `quest/run.js` | Pure logic: one attempt at a level: hearts, one answer per gate, mid-level flag, stars, overheat guard, Turbo (3 right in a row), ramp (5 in a row). |
 | `quest/rewards.js` | Mystery crate roll at the flag (bolts, big bolts, sticker; bosses always a sticker). |
 | `quest/level.js`, `quest/runner.js` | Seeded course generator and the canvas runner (auto-run, tap to jump, a `THEMES` look per world, boss drone, Turbo car mode, ramp jumps, jet to the flag after a last gate with all three hearts: `setPlane`). Bumps cost bolts, never hearts; boxes never break, even for the car (jump them). Terrain adds one new thing per world: wider holes, more boxes, hole-then-box combos, raised ground (`ledges`); World 6 adds three: `springs` to a sky path of `platforms`, lava `chasms` with a bobbing stone, stompable `drones`; World 7 adds rolling `boulders`. Scorch (World 6 boss, a dragon) and Skyjaw (World 7, a pterodactyl) have 3 phases (`bossPhase`, sprites in `BOSS_LOOKS`). |
-| `quest/story.js` | `STORY`: the Quest Log, one decodable sentence per stage (keyed by level id) that tells the quest and leads up to each boss; `STORY_NAMES`. Shown after the Forge, before the crate (design §13h). |
+| `quest/story.js` | `STORY`: the Quest Log, one decodable sentence per stage (keyed by level id) that tells the quest and leads up to each boss; `STORY_NAMES`. Each has a `check` (a spoken question and three pictures, first one right): the crate only opens for a right answer first time without *Read it to me* (`docs/bot-battle-design.md` §7). Shown after the Forge, before the crate (design §13h). |
 | `quest/index.js` | `initTorchQuest(container, words, onBack)`: world map, level, plates, Turbo meter, boss fuse, power-down, flag, Forge, Quest Log sentence, mystery crate, Story so far and Training Bay screens. |
 | `test-quest.js` | Rules, a guessing bot (must almost never finish a level) and screen tests (part of `npm test`). |
 
@@ -191,7 +198,7 @@ This is useful for pure phoneme sounds, which browser text-to-speech can’t say
 
 - `npm run dev`: Vite dev server
 - `npm run build`: production build to `dist/` (served by `npm start` / Docker, deployed to Cloud Run)
-- `npm test`: Year 1, Robot Stories and Torch Quest test suites (`node test-year1.js && node test-stories.js && node test-quest.js`)
+- `npm test`: Year 1, Robot Stories, Torch Quest and Bot Battle test suites (`node test-year1.js && node test-stories.js && node test-quest.js && node test-battle.js`)
 - `node test-runner.js`, `node test-bubble.js`: older word-game tests
 
 ## Agent skills

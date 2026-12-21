@@ -269,6 +269,16 @@ Goat Boat was a hit, so its loop was made into a shared engine for the Autumn 2 
   sail), Hornblade (Ceratosaurus, nose horn), Stonebite (Allosaurus, brow horns), Frillfang
   (Dilophosaurus, twin crests), Amberking (golden T. rex).
 
+### Game 11 – “Bot Battle” (Robots vs Storm Bots, sentence reading) — `games/year1/bot-battle.js`
+
+The first game for **sentences**. Full design: `docs/bot-battle-design.md`. He reads a battle
+order (*Clunk, stomp the big green bot.*) and carries it out by tapping the hero, an action icon
+and a Storm Bot, then GO. The Robot Crew transform (vehicle ↔ robot) and beat Darkstorm in a boss
+order. Like Torch Quest it **replaces the zero-failure rule** (three shields a mission) so guessing
+cannot win: the order is never spoken before he acts, every word decides a choice, GO needs time
+to read, and only two words an order can be read to him. Six missions build from one choice to
+two-sentence orders. Progress and a grown-up summary of his errors: `y1Battle`.
+
 ## Adding a new game
 1. Put it in `games/year1/<name>.js` exporting `init<Name>(container, words, onBack)`.
 2. Use `createShell` from `phonics/engine.js` and `buildPool` from `phonics/practice.js`.
