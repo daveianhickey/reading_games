@@ -21,7 +21,7 @@ const { letterDiff } = await import('./quest/index.js');
 const { createRun, createTapGuard, CHECKPOINT_AFTER, TURBO_STREAK } = await import('./quest/run.js');
 const { rollCrate } = await import('./quest/rewards.js');
 const { buildCourse, mulberry32, GROUND_Y, COMBO_GAP, SKY_H, CHASM_W } = await import('./quest/level.js');
-const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR } = await import('./quest/runner.js');
+const { createGame, RESPAWN_BACK, STOMP_BOLTS, BOULDER_NEAR, PLANE_Y, PLANE_EXTRA } = await import('./quest/runner.js');
 const questModule = await import('./quest/index.js');
 // Tests read instantly: the Quest Log's "too fast to have read it" guard is off unless a test sets it.
 const initTorchQuest = (el, words, back, o = {}) => questModule.initTorchQuest(el, words, back, { readMsPerWord: 0, ...o });
@@ -142,7 +142,7 @@ await test('gates: exactly one right plate, no duplicates, right word in the sta
                 assert.strictEqual(new Set(gate.plates).size, n, `duplicate plate for ${item.word}: ${gate.plates}`);
                 assert.strictEqual(gate.plates[gate.correctIndex], item.word);
                 assert.strictEqual(gate.plates.filter(w => w === item.word).length, 1);
-                assert.strictEqual(gate.mode, tier >= 3 && item.clue ? 'sentence' : tier >= 2 ? 'flash' : 'hear');
+                assert.strictEqual(gate.mode, tier >= 3 && item.clue ? 'sentence' : tier >= 2 ? 'read' : 'hear');
             }
         }
     }
@@ -240,8 +240,11 @@ await test('gates: a sentence gate has no other word that fits the gap, except t
         assert.ok(gate.clue.includes('___'));
         const others = gate.plates.filter(w => w !== item.word);
         const partner = { there: 'their', their: 'there' }[item.word];
+        // A sound word may meet its tricky sound-alike (wood / would): that is the reading test.
+        const alike = item.kind === 'gpc' ? content.HOMOPHONES.find(gr => gr.includes(item.word))?.filter(w => w !== item.word) || [] : [];
         // Mr has no same-start word that is not tricky; my / me cannot fit "___ Smith".
-        const allowed = [partner, ...(item.word === 'Mr' ? ['my', 'me'] : [])];
+        const allowed = [partner, ...alike, ...(item.word === 'Mr' ? ['my', 'me'] : [])];
+        for (const w of others) assert.ok(!(item.not || []).includes(w), `${item.word}: ${w} is listed as also fitting “${item.clue}”`);
         for (const w of others) assert.ok(!tricky.has(w.toLowerCase()) || allowed.includes(w), `${item.word}: ${w} could fit “${item.clue}”`);
         if (partner) assert.ok(others.includes(partner), `${item.word} is tested against ${partner}`);
     }
@@ -987,6 +990,49 @@ await test('screens: power down shows the missed words; the flag saves stars and
     assert.ok(el.querySelector('#tq-next'), 'level 2 is now open');
 });
 
+await test('jet: all three hearts at the last gate, Torch flies over everything to the flag', () => {
+    for (let wi = 0; wi < WORLDS.length; wi++) {
+        const course = buildCourse(3 + wi, 8, 4, WORLDS[wi].obstacles);
+        course.gates.forEach(gt => { gt.open = true; });
+        const flag = course.flagX;
+        let bumps = 0, finished = 0, high = GROUND_Y;
+        const game = createGame({ course, canvas: null, hooks: { onBump: () => bumps++, onFinish: () => finished++ } });
+        // Take off from the middle of the course, so there is plenty under him to fly over.
+        Object.assign(game.torch, { x: course.gates[2].x });
+        const bolts = course.bolts.length;
+        game.setPlane();
+        assert.strictEqual(course.flagX, flag + PLANE_EXTRA, 'a longer last stretch to fly');
+        assert.ok(course.bolts.length > bolts + 10, 'a trail of sky bolts');
+        for (let i = 0; i < 120 * 60 && !finished; i++) { game.step(1 / 120); high = Math.min(high, game.torch.y); }
+        assert.strictEqual(finished, 1, `World ${wi + 1}: reached the flag`);
+        assert.strictEqual(bumps, 0, `World ${wi + 1}: nothing on the ground touched him`);
+        assert.ok(high < PLANE_Y + 6, 'he flew high');
+        assert.strictEqual(game.torch.y, GROUND_Y, 'and landed by the flag');
+        assert.ok(course.bolts.filter(b => b.taken && b.y < GROUND_Y - 60).length >= 10, 'collected the sky bolts');
+    }
+});
+
+await test('screens: three hearts at the last gate turns Torch into a jet; a lost heart does not', async () => {
+    for (const miss of [false, true]) {
+        let clock = T0;
+        const el = document.body.appendChild(document.createElement('div'));
+        const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(14), seed: 5, now: () => (clock += 1000) });
+        const { game, run } = quest.startLevel(0);
+        let jetAt = -1;
+        for (let n = 0; n < 8; n++) {
+            while (game.mode === 'run') game.step(1 / 120);
+            await sleep(5);
+            const gate = run.currentGate();
+            el.querySelectorAll('.tq-plate')[miss && n === 7 ? (gate.correctIndex + 1) % 3 : gate.correctIndex].click();
+            if (game.plane && jetAt < 0) { jetAt = n; assert.ok(/JET/.test(el.querySelector('.tq-msg').textContent)); }
+            await sleep(5);
+        }
+        if (miss) assert.strictEqual(jetAt, -1, 'a heart lost: no jet');
+        else assert.strictEqual(jetAt, 7, 'the jet comes with the last gate, never before');
+        el.querySelector('.tq-x')?.click();
+    }
+});
+
 await test('screens: two instant answers in a row make Torch overheat (time, not a heart)', async () => {
     const el = document.body.appendChild(document.createElement('div'));
     const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, feedbackMs: 0, overheatMs: 40, autoStart: false, autoJump: true, rng: mulberry32(13), seed: 5, now: () => T0 });
@@ -1004,7 +1050,7 @@ await test('screens: two instant answers in a row make Torch overheat (time, not
     assert.strictEqual(game.mode, 'run');
 });
 
-await test('screens: a Silver word flashes and is said, then hides behind a 🔊 that says it again', async () => {
+await test('screens: Silver is read it, then find what it says: the word is never said, the plates are 🔊 buttons', async () => {
     const spoken = [];
     const realSynth = window.speechSynthesis, realUtt = global.SpeechSynthesisUtterance;
     window.speechSynthesis = { speak: u => spoken.push(u.text), cancel() {}, getVoices: () => [] };
@@ -1014,24 +1060,57 @@ await test('screens: a Silver word flashes and is said, then hides behind a 🔊
         for (const item of LEVELS[0].items) st.items[item.id] = { tier: 2, ticks: 0, promoDay: null, missDay: null, misses: 0, last: T0 };
         m.saveState(st);
         const el = document.body.appendChild(document.createElement('div'));
-        const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, flashMs: 40, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(12), seed: 5, now: () => T0 });
+        let clock = T0;
+        const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, readLockMs: 40, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(12), seed: 5, now: () => (clock += 1000) });
         const { game, run } = quest.startLevel(0);
         while (game.mode === 'run') game.step(1 / 120);
-        const word = run.currentGate().word;
-        assert.strictEqual(run.currentGate().mode, 'flash');
-        assert.strictEqual(el.querySelector('.tq-flash').textContent, word);
-        assert.deepStrictEqual(spoken, [word], 'the word is said as it shows');
-        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
-        assert.strictEqual(run.gateIndex, 0, 'plates are locked while the word is showing');
-        await sleep(70);
-        assert.ok(!el.querySelector('.tq-flash'), 'the word is hidden before he answers');
-        el.querySelector('.tq-speak').click();
-        assert.deepStrictEqual(spoken, [word, word], '🔊 says it again');
-        el.querySelectorAll('.tq-plate')[run.currentGate().correctIndex].click();
+        const gate = run.currentGate();
+        assert.strictEqual(gate.mode, 'read');
+        assert.strictEqual(el.querySelector('.tq-read').textContent, gate.word, 'the word is on screen');
+        assert.ok(!spoken.includes(gate.word), 'the word is not said');
+        const plates = [...el.querySelectorAll('.tq-plate')];
+        // Nothing to copy: no plate shows a word, so matching shapes cannot find it.
+        assert.ok(plates.every(b => !/[a-z]/i.test(b.textContent)), plates.map(b => b.textContent).join('|'));
+        plates[gate.correctIndex].click();
+        assert.ok(!spoken.includes(gate.word), 'locked while he reads: a tap says nothing');
+        await sleep(60);
+        const wrong = (gate.correctIndex + 1) % plates.length;
+        plates[wrong].click();
+        assert.strictEqual(spoken.at(-1), gate.plates[wrong], 'a 🔊 plate says its word');
+        assert.ok(plates[wrong].classList.contains('picked') && el.querySelector('.tq-pick'), 'picked, with a ✅ button');
+        assert.strictEqual(run.gateIndex, 0, 'listening is not answering');
+        plates[gate.correctIndex].click();
+        assert.strictEqual(spoken.at(-1), gate.word);
+        assert.strictEqual(run.gateIndex, 0);
+        el.querySelector('.tq-pick').click();
+        assert.strictEqual(run.gateIndex, 1, '✅ answers with the picked plate');
+        assert.ok(el.querySelectorAll('.tq-plate')[gate.correctIndex].classList.contains('right'), 'it was right');
+        assert.deepStrictEqual([...el.querySelectorAll('.tq-plate')].map(b => b.textContent), gate.plates, 'after answering the plates show their words');
+        // Tapping the picked plate a second time also answers.
+        await sleep(5);
+        while (game.mode === 'run') game.step(1 / 120);
+        await sleep(60);
+        const g2 = run.currentGate();
+        const p2 = el.querySelectorAll('.tq-plate')[g2.correctIndex];
+        p2.click();
         assert.strictEqual(run.gateIndex, 1);
+        p2.click();
+        assert.strictEqual(run.gateIndex, 2);
     } finally {
         window.speechSynthesis = realSynth;
         global.SpeechSynthesisUtterance = realUtt;
+    }
+});
+
+await test('gates: every sound word has a Gold sentence he can read, without the word in it', () => {
+    for (const item of ALL_ITEMS.filter(i => i.kind === 'gpc')) {
+        assert.ok(item.clue && item.emoji, `${item.word} has no sentence`);
+        assert.strictEqual(item.clue.split('___').length, 2, `${item.word}: one gap`);
+        const words = d.wordsIn(item.clue.replace('___', ' '));
+        assert.ok(!words.includes(item.word), `${item.word} is in its own sentence`);
+        assert.deepStrictEqual(words.filter(w => !d.whyReadable(w)), [], `${item.word}: “${item.clue}”`);
+        assert.strictEqual(g.gateMode(item, 3), 'sentence');
+        assert.strictEqual(g.gateMode(item, 2), 'read');
     }
 });
 
@@ -1040,7 +1119,8 @@ await test('screens: a Gold word is read in a sentence, with no voice', async ()
     for (const item of LEVELS[0].items) st.items[item.id] = { tier: 3, ticks: 0, promoDay: null, missDay: null, misses: 0, last: T0 };
     m.saveState(st);
     const el = document.body.appendChild(document.createElement('div'));
-    const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, sentenceLockMs: 0, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(31), seed: 5, now: () => T0 });
+    let clock = T0;
+    const quest = initTorchQuest(el, [], () => {}, { lockMs: 0, sentenceLockMs: 0, feedbackMs: 0, autoStart: false, autoJump: true, rng: mulberry32(31), seed: 5, now: () => (clock += 1000) });
     const { game, run } = quest.startLevel(0);
     let sentences = 0;
     for (let n = 0; n < 8 && run.status === 'running'; n++) {
@@ -1049,14 +1129,14 @@ await test('screens: a Gold word is read in a sentence, with no voice', async ()
         const gate = run.currentGate();
         if (gate.mode === 'sentence') {
             sentences++;
-            assert.ok(el.querySelector('.tq-sentence'));
+            assert.ok(el.querySelector('.tq-sentence'), `${gate.word}: ${el.querySelector('.tq-prompt').innerHTML} ${el.querySelector('.tq-gate').hidden} ${game.mode}`);
             assert.ok(!el.querySelector('.tq-speak'));
             assert.ok(!el.querySelector('.tq-sentence').textContent.includes(gate.word), 'the sentence does not give the word away');
         }
         el.querySelectorAll('.tq-plate')[gate.correctIndex].click();
         await sleep(15);
     }
-    assert.ok(sentences > 0);
+    assert.ok(sentences >= 6, `every word has a sentence now (${sentences})`);
 });
 
 await test('screens: a boss has a fuse; letting it burn out costs a heart; right answers hit the boss', async () => {
@@ -1558,7 +1638,7 @@ await test('sounds: near-sound pairs never share a spoken gate, but may share a 
         const item = ALL_ITEMS.find(i => i.word === w);
         if (!item) continue;
         for (let k = 0; k < 300; k++) {
-            const tier = k % 4; // 0–1 hear it, 2 flash (spoken too), 3 sentence (look only) or flash
+            const tier = k % 4; // 0–1 hear it, 2 read (plates spoken), 3 sentence (look only)
             const gate = g.buildGate(item, tier, rng, -1, 3 + (k % 2));
             const close = gate.plates.filter(p => p !== w && soundsClose(p, w));
             if (gate.mode !== 'sentence') assert.deepStrictEqual(close, [], `${w} ${gate.mode} gate: ${gate.plates}`);

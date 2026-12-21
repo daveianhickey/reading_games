@@ -1,4 +1,4 @@
-import{n as G,h as L,f as S}from"./index-BbD0VnRy.js";const $={w:800,h:300},N="http://www.w3.org/2000/svg",B={x:0,y:0,w:$.w,h:$.h},O=`
+import{n as G,h as L,f as S}from"./index-DlBmAW_6.js";const $={w:800,h:300},N="http://www.w3.org/2000/svg",B={x:0,y:0,w:$.w,h:$.h},O=`
     <filter id="sk-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="sk-glow-big" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="sk-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>`,H=`

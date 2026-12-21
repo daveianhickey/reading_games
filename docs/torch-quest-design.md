@@ -105,19 +105,29 @@ of gate he gets depends on that word's mastery tier (§6), so the game gets hard
 | --- | --- | --- | --- |
 | 1 Scrap | **Hear it, find it** | Radio says the word. The other plates start the same and are as long, but differ a lot after the first letter (*buses / bells / barks*). | Linking the spoken word to its print. |
 | 2 Copper | **Look-alikes** | Same, but the other plates are near-misses (*buses / boxes / bikes*, *rail / real / reel*). | Reading the whole word, not the first letter. |
-| 3 Silver | **Flash and find** | The word shows on a screen for 1.5 s and the radio says it, then it hides behind a 🔊 button (tap to hear it again). Then the look-alike plates. (Was silent until Dec 2026; the parent asked for the word to be spoken, as the silent flash and “？” looked broken.) | Holding the spelling in memory, with the sound linked to it. |
-| 4 Gold | **Read it cold** | No voice. A sentence with a gap and a picture (“a ___ with a red door” 🏠). (*Build it* from letter blocks: not built yet.) | Reading for meaning. |
+| 3 Silver | **Read it, find what it says** | The word shows on a screen and stays there, and is **never said**. The plates are 🔊 buttons: each says a word (the target and its look-alikes) when tapped and lights up; tapping it again, or ✅ *That one!*, answers. Their words show only after he answers. | Decoding on his own: he has to read the word to know which sound to pick. Nothing on screen can be copied. |
+| 4 Gold | **Read it cold** | No voice. A sentence with a gap and a picture (“a ___ with a red door” 🏠, “bats in a ___” 🦇). (*Build it* from letter blocks: not built yet.) | Reading for meaning. |
+
+**Why Silver changed (Dec 2026).** Silver used to be *flash and find*: the word showed for 1.5 s,
+then hid, and he found it among look-alikes. First it was silent; then, at the parent's request,
+it was also spoken. Spoken and shown, it was the easiest gate in the game: he could find the
+plate by matching its shape, without reading. And sound words had no Gold sentence, so for three
+words in four both top tiers were that gate. Now the voice fades as a word climbs: Scrap and
+Copper say the word (sound → print), Silver shows it silently and says the plates (print →
+sound, i.e. decoding), Gold is a silent sentence. Blocks kept their tier.
 
 The number of plates comes from the world (3 in Worlds 1–2, 4 from World 3, §8a).
 
 GPC gates work the same way with decodable words: the radio says “chomp”, the plates are
 *chomp / chimp / champ*. At tier 4 the gap sentence comes from the item's clue in the curriculum;
-decodable words have no clue sentence, so at Gold they stay flash-and-find.
+decodable words get theirs from `quest/clues.js` (one per sound word, checked readable, with a
+list of look-alikes that would also fit the gap and so are never shown: *this / that*,
+*shirt / skirt*).
 
 **Near-sound words.** The browser voice blurs some vowels: *tool* sounds like *tall*, *pool*
 like *pull* (parent's report). `NEAR_SOUNDS` in `quest/content.js` lists these pairs (*tool/tall,
 cool/call, fool/fall/full, pool/pull, soon/sun, boot/but/boat, hoot/hut/hot, moon/moan…*).
-They never share a spoken gate (hear it, flash and find), and these words are spoken more slowly
+They never share a gate whose plates are heard (hear it, Silver read it), and these words are spoken more slowly
 (rate 0.62) to stretch the vowel. The look-only gate (Gold sentence) may still use them: there the
 letters are the test.
 Recorded clips (an item's `audio` field) would fix this properly.
@@ -499,7 +509,7 @@ that looks too plain, generate sprite sheets the way the story backgrounds were 
 ## 11. Build order
 
 1. **Slice (built):** World 1, levels 1–3. Running and jumping, hear-it gates (Scrap),
-   look-alike gates (Copper), flash-and-find gates (Silver), hearts, the mid-level flag, stars
+   look-alike gates (Copper), flash-and-find gates (Silver, replaced in Dec 2026 by read it, find what it says), hearts, the mid-level flag, stars
    that unlock levels, overheat, mastery with the one-tier-a-day rule and rust, the block wall,
    a "words on this run" card before each level, and the guessing-bot test. He loved it.
 2. **Five worlds (built):** all 25 levels and 5 bosses (§8), the skill ladder (§8a), a world
@@ -648,6 +658,12 @@ Prices are tuned so a good level buys one small thing.
   the landing is always safe. The Turbo meter has 5 cells: 3 to Turbo, then 2 blue cells to the
   ramp. A ramp only launches the car; if Turbo has ended it is just ground. Code: `RAMP_STREAK`
   in `quest/run.js`, `addRamp` in `quest/runner.js`.
+- **Jet to the flag (parent's request, Dec 2026), built.** If he answers the last gate of a stage
+  with all three hearts (a heart healed back counts), Torch transforms into a little red jet
+  (“✈️ All 3 hearts! Torch transforms into a JET!”). The last stretch gets longer (+520 px) and
+  he flies high over everything along a trail of sky bolts, then lands by the flag. It comes only
+  after the last gate, so it never touches the plates, and it is earned by reading: a lost heart
+  means no jet. Works on boss stages too. Code: `setPlane` in `quest/runner.js`.
 - **The Forge (13b), built.**
   - At the flag, each word that went up a tier this run gets a forge screen: the block sits on an anvil in its old metal, and he taps 🔨 three times (sparks, clangs).
   - It comes out in its new metal with a glow, and the word is said aloud.

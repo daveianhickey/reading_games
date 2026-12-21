@@ -57,6 +57,11 @@ const CSS = `
 .tq-plate.locked { opacity: .55; }
 .tq-plate.right, .tq-plate.reveal { background: #7CFC8A; transform: scale(1.08); }
 .tq-plate.wrong { background: #ff8a80; transform: translateY(40%) rotate(8deg); opacity: .35; }
+.tq-plates .tq-plate.listen { font-size: 7cqw; }
+.tq-plate.picked { background: #ffd23f; transform: translateY(-6%); box-shadow: 0 1.2cqw 0 #b8860b; }
+.tq-pickrow { min-height: 0; display: flex; justify-content: center; }
+.tq-pick { font: 800 5cqw 'Outfit', sans-serif; padding: 1.5cqw 5cqw; border-radius: 99px; border: .6cqw solid #1d2433; background: #7CFC8A; color: #1d2433; cursor: pointer; box-shadow: 0 1cqw 0 #2e8b3a; }
+.tq-read-hint { margin: 0; font-size: 3.6cqw; font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
 .tq-msg { font-size: 4.5cqw; font-weight: 800; min-height: 6cqw; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
 .tq-overlay { position: absolute; inset: 0; background: rgba(13,16,28,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 2cqw; padding: 3cqw; text-align: center; overflow: auto; }
 .tq-overlay h2 { font-size: 6cqw; margin: 0; color: #ffd23f; }
@@ -235,11 +240,10 @@ function compareHTML(picked, word) {
 
 const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
-// opts (tests): lockMs, flashMs, feedbackMs, autoJump, rng, now, autoStart
+// opts (tests): lockMs, readLockMs, sentenceLockMs, feedbackMs, autoJump, rng, now, autoStart
 export function initTorchQuest(container, words, onBack, opts = {}) {
     ensureStyles();
     const lockMs = opts.lockMs ?? 800;
-    const flashMs = opts.flashMs ?? 1500;
     const feedbackMs = opts.feedbackMs ?? 1400;
     const rng = opts.rng || Math.random;
     const now = opts.now || (() => Date.now());
@@ -468,12 +472,13 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                     <div class="tq-bolts">🔩 0</div>
                 </div>
                 <div class="tq-fuse" hidden><span></span></div>
-                <div class="tq-gate" hidden><div class="tq-goalbadge" hidden aria-label="This word counts for ${WORLDS[level.worldIndex].boss.name}'s door">🎯 ${WORLDS[level.worldIndex].boss.name}'s door</div><div class="tq-prompt"></div><div class="tq-plates"></div><div class="tq-msg" aria-live="polite"></div></div>
+                <div class="tq-gate" hidden><div class="tq-goalbadge" hidden aria-label="This word counts for ${WORLDS[level.worldIndex].boss.name}'s door">🎯 ${WORLDS[level.worldIndex].boss.name}'s door</div><div class="tq-prompt"></div><div class="tq-plates"></div><div class="tq-pickrow"></div><div class="tq-msg" aria-live="polite"></div></div>
                 <div class="tq-overlay" hidden></div>
             </div></div>`;
         const $ = sel => container.querySelector(sel);
         const stage = $('.tq-stage'), gateEl = $('.tq-gate'), overlay = $('.tq-overlay');
         let locked = true, answered = true, lockedTaps = 0, unlockAt = 0;
+        let readHintSaid = false; // the Silver instruction is said once per level
         let gateGoal = null;
 
         function hud() {
@@ -526,30 +531,45 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             const goal = level.boss ? null : doorGoal(state, level.worldIndex, now());
             $('.tq-goalbadge').hidden = !(goal && goal.ids.has(gate.item.id));
             $('.tq-msg').textContent = '';
-            $('.tq-plates').innerHTML = gate.plates.map((w, i) => `<button class="tq-plate locked" data-i="${i}">${w}</button>`).join('');
+            const reading = gate.mode === 'read';
+            let picked = -1;
+            $('.tq-pickrow').innerHTML = '';
+            // Silver: the plates are 🔊 buttons; their words show only after he answers.
+            $('.tq-plates').innerHTML = gate.plates.map((w, i) => reading
+                ? `<button class="tq-plate listen locked" data-i="${i}" aria-label="Listen to word ${i + 1}">🔊</button>`
+                : `<button class="tq-plate locked" data-i="${i}">${w}</button>`).join('');
             $('.tq-plates').classList.toggle('four', gate.plates.length > 3);
             // One font size for the whole gate, set by its longest word, so every word fits.
             const longest = Math.max(...gate.plates.map(w => w.length));
             const across = gate.plates.length > 3 ? 29 : 31;
             $('.tq-plates').style.setProperty('--fs', `${Math.min(7, across / longest).toFixed(2)}cqw`);
             $('.tq-plates').style.setProperty('--fs-tall', `${Math.min(10, 120 / longest).toFixed(2)}cqw`);
-            $('.tq-plates').querySelectorAll('.tq-plate').forEach(b => b.addEventListener('click', () => choose(Number(b.dataset.i))));
+            const listen = i => {
+                // Tap: hear this plate's word and pick it. Tap it again, or ✅, to answer.
+                if (locked) { lockedTaps++; return; }
+                if (i === picked) return choose(i);
+                picked = i;
+                sayWord(gate.plates[i]);
+                $('.tq-plates').querySelectorAll('.tq-plate').forEach((b, k) => b.classList.toggle('picked', k === i));
+                if (!$('.tq-pick')) {
+                    $('.tq-pickrow').innerHTML = '<button class="tq-pick">✅ That one!</button>';
+                    $('.tq-pick').addEventListener('click', () => choose(picked));
+                }
+            };
+            $('.tq-plates').querySelectorAll('.tq-plate').forEach(b => b.addEventListener('click', () => (reading ? listen : choose)(Number(b.dataset.i))));
             const unlock = () => {
                 locked = false;
                 unlockAt = now();
                 $('.tq-plates').querySelectorAll('.tq-plate').forEach(b => b.classList.remove('locked'));
                 startFuse();
             };
-            if (gate.mode === 'flash') {
-                // Look, cover, find: the word shows and is said, then hides behind a 🔊 button
-                // (tap to hear it again), then the plates unlock.
-                $('.tq-prompt').innerHTML = `<div class="tq-flash">${gate.word}</div>`;
-                sayWord(gate.word);
-                later(() => {
-                    $('.tq-prompt').innerHTML = '<button class="tq-speak" aria-label="Say the word again">🔊</button>';
-                    $('.tq-speak').addEventListener('click', () => sayWord(gate.word));
-                    unlock();
-                }, flashMs);
+            if (reading) {
+                // Read it, then find what it says (Silver): the word stays on screen and is never
+                // said. He reads it, then listens to the 🔊 plates for the one that says it.
+                $('.tq-prompt').innerHTML = `<div class="tq-flash tq-read">${gate.word}</div>`;
+                $('.tq-pickrow').innerHTML = '<p class="tq-read-hint">Read it! Then tap 🔊 to find it.</p>';
+                if (!readHintSaid) { readHintSaid = true; say('Read the word. Then find the one that says it.'); }
+                later(unlock, Math.max(lockMs, opts.readLockMs ?? 1200));
             } else if (gate.mode === 'sentence') {
                 // Read it cold: no voice. He reads the sentence and finds the word that fits.
                 const [a, b] = gate.clue.split('___');
@@ -582,7 +602,8 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
         // Boss gates only: a fuse that burns down once the plates unlock. Gentle, but real.
         let fuseTimer = null;
         // Later boss phases (Scorch) burn the fuse a little faster: 9 s, then about 8.5 s and 7.9 s.
-        const fuseMs = () => Math.round(bossMs * (1 - 0.06 * ((game?.bossPhase || 1) - 1)));
+        // A Silver (read) gate gets half as long again: he has to listen to the plates.
+        const fuseMs = () => Math.round(bossMs * (1 - 0.06 * ((game?.bossPhase || 1) - 1)) * (run.currentGate()?.mode === 'read' ? 1.5 : 1));
         function startFuse() {
             if (!bossMs) return;
             const ms = fuseMs();
@@ -603,6 +624,9 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
             if (answered) return;
             if (locked) { lockedTaps++; return; } // taps while the word is being said are dropped
             answered = true;
+            $('.tq-pickrow').innerHTML = '';
+            // Silver: now he has answered, the 🔊 plates show their words.
+            if (run.currentGate().mode === 'read') $('.tq-plates').querySelectorAll('.tq-plate').forEach((b, i) => { b.textContent = run.currentGate().plates[i]; b.classList.remove('listen', 'picked'); });
             fuseTimer = null;
             $('.tq-fuse').hidden = true;
             const overheat = guard.check(lockedTaps, now() - unlockAt);
@@ -623,6 +647,12 @@ export function initTorchQuest(container, words, onBack, opts = {}) {
                 if (goalMsg?.big) sfx.fanfare();
                 else if (res.healed || res.promoted || res.turboOn) sfx.powerUp();
                 if (res.turboOn) { game.setTurbo(true); sfx.roar(); }
+                // All three hearts at the last gate: Torch transforms into a jet for the flag.
+                if (res.done && run.hearts === MAX_HEARTS) {
+                    game.setPlane();
+                    sfx.roar(); sfx.whoosh();
+                    $('.tq-msg').textContent = '✈️ All 3 hearts! Torch transforms into a JET!';
+                }
                 if (res.ramp && run.turbo) { game.addRamp(); sfx.roar(); }
             } else {
                 if (res.turboOff) game.setTurbo(false); // a miss ends Turbo
